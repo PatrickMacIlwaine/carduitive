@@ -250,7 +250,7 @@ export function GameBoard({
             </p>
             {isChaos && gameState.next_expected != null && (
               <span className="inline-flex items-center px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-primary text-primary-foreground font-extrabold text-lg md:text-2xl">
-                TARGET: {gameState.next_expected === 0 ? '★' : gameState.next_expected}
+                TARGET: {gameState.next_expected}
               </span>
             )}
           </div>
@@ -360,20 +360,20 @@ export function GameBoard({
           <p className="text-sm md:text-base font-semibold text-foreground text-center mb-1.5 md:mb-3">Last Played</p>
           {lastPlayedCard != null ? (
             <motion.div
-              key={lastPlayedCard === 0 ? '★' : lastPlayedCard}
+              key={lastPlayedCard}
               initial={{ scale: 0.8, rotate: -10 }}
               animate={{ scale: 1, rotate: 0 }}
               className="w-20 h-28 md:w-36 md:h-52 rounded-xl bg-white border-2 border-slate-200 shadow-2xl flex items-center justify-center relative overflow-hidden"
             >
               <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-slate-400 to-transparent" />
               <span className="text-5xl md:text-8xl font-extrabold text-slate-900">
-                {lastPlayedCard === 0 ? '★' : lastPlayedCard}
+                {lastPlayedCard}
               </span>
               <span className="absolute top-2 left-2 md:top-3 md:left-3 text-base md:text-2xl font-extrabold text-slate-700">
-                {lastPlayedCard === 0 ? '★' : lastPlayedCard}
+                {lastPlayedCard}
               </span>
               <span className="absolute bottom-2 right-2 md:bottom-3 md:right-3 text-base md:text-2xl font-extrabold text-slate-700 rotate-180">
-                {lastPlayedCard === 0 ? '★' : lastPlayedCard}
+                {lastPlayedCard}
               </span>
             </motion.div>
           ) : (
@@ -410,11 +410,11 @@ export function GameBoard({
 
               return (
                 <motion.button
-                  key={card === 0 ? '★' : card}
+                  key={card}
                   onClick={() => handlePlayCard(card)}
                   onMouseEnter={() => { setHoveredCard(card); setSelectedCardIndex(index) }}
                   onMouseLeave={() => setHoveredCard(null)}
-                  aria-label={`Play card ${card === 0 ? '★' : card}`}
+                  aria-label={`Play card ${card}`}
                   whileHover={{
                     y: -30,
                     scale: 1.15,
@@ -444,14 +444,14 @@ export function GameBoard({
                   }}
                 >
                   <span className="text-5xl md:text-6xl font-extrabold text-slate-900">
-                    {card === 0 ? '★' : card}
+                    {card}
                   </span>
 
                   <span className="absolute top-2 left-3 text-base md:text-lg font-extrabold text-slate-700">
-                    {card === 0 ? '★' : card}
+                    {card}
                   </span>
                   <span className="absolute bottom-2 right-3 text-base md:text-lg font-extrabold text-slate-700 rotate-180">
-                    {card === 0 ? '★' : card}
+                    {card}
                   </span>
 
                   {isLifted && (
