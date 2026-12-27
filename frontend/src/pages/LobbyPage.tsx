@@ -86,6 +86,7 @@ function getPresetName(config: GameConfig): string {
   if (chaos) return 'Chaos'
   if (randomDirection) return 'Wild Direction'
   if (filterMode === 'odd') return 'Odd Hunt'
+  if (filterMode === 'even') return 'Even Steven'
   if (filterMode === 'prime') return 'Prime Time'
   if (filterMode === 'fibonacci') return 'Golden'
   if (flipEvery != null) return 'Flip-Flop'
