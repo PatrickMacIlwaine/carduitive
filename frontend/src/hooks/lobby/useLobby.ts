@@ -7,6 +7,8 @@ interface UseLobbyReturn {
   loading: boolean
   error: string | null
   wsConnected: boolean
+  isReconnecting: boolean
+  reconnectAttempt: number
   messages: ChatMessage[]
   countdown: number | null
   isStarting: boolean
@@ -25,6 +27,8 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [wsConnected, setWsConnected] = useState(false)
+  const [isReconnecting, setIsReconnecting] = useState(false)
+  const [reconnectAttempt, setReconnectAttempt] = useState(0)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [countdown, setCountdown] = useState<number | null>(null)
   const [isStarting, setIsStarting] = useState(false)
@@ -34,8 +38,11 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
   const playerRef = useRef<{ id: string; name: string } | null>(null)
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const reconnectAttemptsRef = useRef(0)
-  const MAX_RECONNECT_ATTEMPTS = 5
-  const RECONNECT_DELAY = 3000 // 3 seconds
+  const hasConnectedRef = useRef(false)
+  const shouldReconnectRef = useRef(true)
+  const MAX_RECONNECT_ATTEMPTS = 10
+  const BASE_RECONNECT_DELAY = 3000 // 3 seconds
+  const MAX_RECONNECT_DELAY = 30000 // 30 seconds
 
   // Fetch lobby data from API
   const fetchLobby = useCallback(async () => {
@@ -71,6 +78,7 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
 
   // Connect to WebSocket
   const connectWebSocket = useCallback(() => {
+    shouldReconnectRef.current = true
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       return
     }
@@ -87,11 +95,21 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
       console.log('WebSocket connected to lobby')
       setWsConnected(true)
       setError(null)
+      setIsReconnecting(false)
+      setReconnectAttempt(0)
       // Reset reconnection attempts on successful connection
       reconnectAttemptsRef.current = 0
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current)
         reconnectTimeoutRef.current = null
+      }
+      // Re-sync state after a reconnect (not the first connection) so
+      // game_state/config/players are fresh. The first connection already
+      // fetched via the mount/join/create REST path, so skip it there.
+      if (hasConnectedRef.current) {
+        void fetchLobby()
+      } else {
+        hasConnectedRef.current = true
       }
     }
 
@@ -326,20 +344,30 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
     ws.onclose = () => {
       console.log('WebSocket disconnected')
       setWsConnected(false)
-      
-      // Attempt to reconnect if we haven't exceeded max attempts
+
+      // Intentional disconnects (leave / unmount) must not schedule a retry.
+      if (!shouldReconnectRef.current) {
+        setIsReconnecting(false)
+        return
+      }
+
+      // Attempt to reconnect if we haven't exceeded max attempts, backing
+      // off exponentially: 3s, 6s, 12s, 24s, then capped at 30s.
+      // State is re-synced in onopen after a successful reconnect.
       if (reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
         reconnectAttemptsRef.current++
-        console.log(`Attempting to reconnect... (${reconnectAttemptsRef.current}/${MAX_RECONNECT_ATTEMPTS})`)
-        
+        const attempt = reconnectAttemptsRef.current
+        const delay = Math.min(BASE_RECONNECT_DELAY * 2 ** (attempt - 1), MAX_RECONNECT_DELAY)
+        console.log(`Attempting to reconnect... (${attempt}/${MAX_RECONNECT_ATTEMPTS}) in ${delay}ms`)
+        setReconnectAttempt(attempt)
+        setIsReconnecting(true)
+
         reconnectTimeoutRef.current = setTimeout(() => {
-          fetchLobby().then(success => {
-            if (success && lobby) {
-              connectWebSocket()
-            }
-          })
-        }, RECONNECT_DELAY)
+          reconnectTimeoutRef.current = null
+          connectWebSocket()
+        }, delay)
       } else {
+        setIsReconnecting(false)
         console.log('Max reconnection attempts reached')
         setError('Connection lost. Please refresh the page to rejoin.')
       }
@@ -349,10 +377,18 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
       console.error('WebSocket error:', error)
       setWsConnected(false)
     }
-  }, [lobbyCode])
+  }, [lobbyCode, fetchLobby])
 
   // Disconnect WebSocket
   const disconnectWebSocket = useCallback(() => {
+    // Mark before close() so the resulting onclose does not schedule a retry.
+    shouldReconnectRef.current = false
+    hasConnectedRef.current = false
+    setIsReconnecting(false)
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current)
+      reconnectTimeoutRef.current = null
+    }
     if (wsRef.current) {
       wsRef.current.close()
       wsRef.current = null
@@ -596,6 +632,7 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
       // Clear any pending reconnect timeout
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current)
+        reconnectTimeoutRef.current = null
       }
     }
   }, [disconnectWebSocket])
@@ -605,6 +642,8 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
     loading,
     error,
     wsConnected,
+    isReconnecting,
+    reconnectAttempt,
     messages,
     countdown,
     isStarting,
