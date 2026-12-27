@@ -83,23 +83,23 @@ export function GameBoard({
     <div className="w-full h-full flex flex-col relative">
       {/* Top: Level Info */}
       <div className="flex-shrink-0 py-2 md:py-4 px-4">
-        <div className="flex justify-center items-center gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-primary/10 text-primary">
-            <span className="font-bold text-base md:text-lg">Level {level}</span>
+        <div className="mx-auto flex w-fit max-w-full flex-wrap justify-center items-center gap-2 sm:gap-3 rounded-full border border-border bg-background/85 px-3 py-2 shadow-sm backdrop-blur md:px-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-primary/15 text-primary">
+            <span className="font-extrabold text-lg md:text-xl">Level {level}</span>
           </div>
           {displayDirection === 'descending' && (
-            <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-bold text-sm">
+            <div className="inline-flex items-center px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-bold text-sm md:text-base">
               Highest next ↓
             </div>
           )}
           {gameState.mistakes_remaining != null && gameState.mistakes_remaining > 0 && (
-            <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-muted/50 border border-muted font-bold text-sm">
+            <div className="inline-flex items-center px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-muted/60 border border-muted font-bold text-sm md:text-base text-foreground">
               {gameState.mistakes_remaining} strike{gameState.mistakes_remaining === 1 ? '' : 's'} left
             </div>
           )}
           {timerRemaining != null && status === 'playing' && (
             <div className={cn(
-              "inline-flex items-center px-2.5 py-1.5 md:px-3 md:py-2 rounded-lg font-mono font-bold text-base md:text-lg tabular-nums border",
+              "inline-flex items-center px-3 py-1.5 md:px-4 md:py-2 rounded-lg font-mono font-extrabold text-base md:text-xl tabular-nums border",
               timerRemaining <= 5
                 ? "bg-red-500/10 border-red-500/30 text-red-500 animate-pulse"
                 : "bg-muted/50 border-muted text-foreground"
@@ -171,25 +171,25 @@ export function GameBoard({
                     </div>
                   ))}
                   {cardCount > 5 && (
-                    <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center z-30">
+                    <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary text-primary-foreground text-sm font-bold flex items-center justify-center z-30">
                       +{cardCount - 5}
                     </div>
                   )}
                 </div>
-                
+
                 {/* Player Info */}
                 <div className="mt-2 text-center">
-                  <p className="text-xs font-medium truncate max-w-[80px]">{player.name}</p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-sm md:text-base font-semibold text-foreground truncate max-w-[96px] md:max-w-[128px]">{player.name}</p>
+                  <p className="text-xs md:text-sm font-medium text-foreground">
                     {cardCount} card{cardCount !== 1 ? 's' : ''}
                   </p>
                   {!isConnected && (
-                    <span className="text-[10px] text-red-500 font-medium">Offline</span>
+                    <span className="text-xs md:text-sm text-red-500 font-semibold">Offline</span>
                   )}
                   {player.is_host && (
-                    <div className="flex items-center justify-center gap-0.5 text-yellow-500">
-                      <Crown className="w-3 h-3" />
-                      <span className="text-[10px]">Host</span>
+                    <div className="flex items-center justify-center gap-1 text-yellow-600 dark:text-yellow-400 font-semibold">
+                      <Crown className="w-4 h-4" />
+                      <span className="text-xs md:text-sm">Host</span>
                     </div>
                   )}
                 </div>
@@ -202,14 +202,15 @@ export function GameBoard({
       {/* Center: Game Status and Last Played */}
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-1 min-h-0">
         {/* Status Message */}
-        <p className="text-sm text-muted-foreground text-center mb-2 md:mb-6">
-          {status === 'success' && progression?.message}
-          {status === 'failed' && progression?.message}
-        </p>
+        {(status === 'success' || status === 'failed') && progression?.message && (
+          <p className="text-base md:text-lg font-semibold text-foreground text-center mb-2 md:mb-6 rounded-full border border-border bg-background/85 px-4 py-2 shadow-sm backdrop-blur">
+            {progression.message}
+          </p>
+        )}
 
         {/* Last Played Card */}
         <div className="mb-2 md:mb-6">
-          <p className="text-xs md:text-sm text-muted-foreground text-center mb-1.5 md:mb-3">Last Played</p>
+          <p className="text-sm md:text-base font-semibold text-foreground text-center mb-1.5 md:mb-3">Last Played</p>
           {lastPlayedCard != null ? (
             <motion.div
               key={lastPlayedCard === 0 ? '★' : lastPlayedCard}
@@ -218,19 +219,19 @@ export function GameBoard({
               className="w-20 h-28 md:w-36 md:h-52 rounded-xl bg-white border-2 border-slate-200 shadow-2xl flex items-center justify-center relative overflow-hidden"
             >
               <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-slate-400 to-transparent" />
-              <span className="text-4xl md:text-7xl font-bold text-slate-800">
+              <span className="text-5xl md:text-8xl font-extrabold text-slate-900">
                 {lastPlayedCard === 0 ? '★' : lastPlayedCard}
               </span>
-              <span className="absolute top-2 left-2 md:top-3 md:left-3 text-sm md:text-lg font-bold text-slate-400">
+              <span className="absolute top-2 left-2 md:top-3 md:left-3 text-base md:text-2xl font-extrabold text-slate-700">
                 {lastPlayedCard === 0 ? '★' : lastPlayedCard}
               </span>
-              <span className="absolute bottom-2 right-2 md:bottom-3 md:right-3 text-sm md:text-lg font-bold text-slate-400 rotate-180">
+              <span className="absolute bottom-2 right-2 md:bottom-3 md:right-3 text-base md:text-2xl font-extrabold text-slate-700 rotate-180">
                 {lastPlayedCard === 0 ? '★' : lastPlayedCard}
               </span>
             </motion.div>
           ) : (
             <div className="w-20 h-28 md:w-36 md:h-52 rounded-xl border-2 border-dashed border-slate-300 flex items-center justify-center bg-slate-50/50">
-              <span className="text-slate-400 text-xs md:text-sm">Waiting...</span>
+              <span className="text-foreground font-medium text-sm md:text-base">Waiting...</span>
             </div>
           )}
         </div>
@@ -238,7 +239,7 @@ export function GameBoard({
 
       {/* Bottom: Your Hand (Larger and Fanned) */}
       <div className="flex-shrink-0 py-3 md:py-6 px-4 bg-gradient-to-t from-background to-transparent">
-        <h3 className="text-center text-sm md:text-lg font-semibold mb-2 md:mb-4">
+        <h3 className="text-center text-base md:text-xl font-bold text-foreground mb-2 md:mb-4">
           Your Hand
         </h3>
         
@@ -283,24 +284,24 @@ export function GameBoard({
                     zIndex: index
                   }}
                 >
-                  <span className="text-4xl md:text-5xl font-bold text-slate-800">
+                  <span className="text-5xl md:text-6xl font-extrabold text-slate-900">
                     {card === 0 ? '★' : card}
                   </span>
 
-                  <span className="absolute top-2 left-3 text-sm font-bold text-slate-400">
+                  <span className="absolute top-2 left-3 text-base md:text-lg font-extrabold text-slate-700">
                     {card === 0 ? '★' : card}
                   </span>
-                  <span className="absolute bottom-2 right-3 text-sm font-bold text-slate-400 rotate-180">
+                  <span className="absolute bottom-2 right-3 text-base md:text-lg font-extrabold text-slate-700 rotate-180">
                     {card === 0 ? '★' : card}
                   </span>
-                  
+
                   {isHovered && (
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       className="absolute inset-0 bg-primary/10 rounded-xl flex items-center justify-center"
                     >
-                      <span className="text-primary font-bold text-lg bg-white/95 px-4 py-2 rounded-lg shadow-lg">
+                      <span className="text-primary font-bold text-lg md:text-xl bg-white/95 px-4 py-2 rounded-lg shadow-lg">
                         Play
                       </span>
                     </motion.div>
@@ -311,13 +312,13 @@ export function GameBoard({
           </div>
         ) : (
           <div className="text-center py-8">
-            <p className="text-muted-foreground text-lg">
+            <p className="text-foreground font-bold text-lg md:text-xl">
               {status === 'success' ? '🎉 Level Complete!' : '💥 Level Failed'}
             </p>
           </div>
         )}
-        
-        <p className="text-center text-xs md:text-sm text-muted-foreground mt-2 md:mt-4">
+
+        <p className="text-center text-sm md:text-base font-medium text-foreground mt-2 md:mt-4">
           {myCards.length} card{myCards.length !== 1 ? 's' : ''} in hand • {played_cards.length} played
         </p>
       </div>
