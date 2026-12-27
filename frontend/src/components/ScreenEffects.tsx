@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useSettings } from '@/contexts/SettingsContext'
 
 export type ScreenEffectType = 'fail' | 'success' | 'trap' | 'flip'
 
@@ -34,6 +35,7 @@ const EFFECT_DURATION_MS: Record<ScreenEffectType, number> = {
  * Pointer-transparent and self-unmounting, so it never blocks play.
  */
 export function useScreenEffects(): UseScreenEffectsReturn {
+  const { settings } = useSettings()
   const [effect, setEffect] = useState<ActiveEffect | null>(null)
   const timeoutRef = useRef<number | null>(null)
   const counterRef = useRef(0)
@@ -49,6 +51,7 @@ export function useScreenEffects(): UseScreenEffectsReturn {
 
   const trigger = useCallback(
     (type: ScreenEffectType) => {
+      if (!settings.effects) return
       clearPendingTimeout()
       counterRef.current += 1
       setEffect({ id: counterRef.current, type })
@@ -57,7 +60,7 @@ export function useScreenEffects(): UseScreenEffectsReturn {
         timeoutRef.current = null
       }, EFFECT_DURATION_MS[type])
     },
-    [clearPendingTimeout],
+    [clearPendingTimeout, settings.effects],
   )
 
   const render = useCallback((): ReactNode => {

@@ -5,9 +5,11 @@ export interface CarduitiveSettings {
   fakeErrors: boolean
   /** Playback of in-game sound effects (WebAudio beeps). */
   sounds: boolean
+  /** Screen shake / flash overlays fired by useScreenEffects. */
+  effects: boolean
 }
 
-const DEFAULTS: CarduitiveSettings = { fakeErrors: true, sounds: true }
+const DEFAULTS: CarduitiveSettings = { fakeErrors: true, sounds: true, effects: true }
 const STORAGE_KEY = 'carduitive:settings'
 
 function loadSettings(): CarduitiveSettings {
