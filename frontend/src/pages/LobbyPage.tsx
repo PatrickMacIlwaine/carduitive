@@ -86,8 +86,10 @@ function getPresetName(config: GameConfig): string {
   const medianMode = config.median_mode ?? false
   const chainGap = config.chain_gap ?? null
   const goldenCard = config.golden_card ?? false
+  const snake = config.snake ?? false
 
   if (chaos) return 'Chaos'
+  if (snake) return 'Snake'
   if (randomDirection) return 'Wild Direction'
   if (chainGap != null) return 'Chain Reaction'
   if (zigzag) return 'Zigzag'

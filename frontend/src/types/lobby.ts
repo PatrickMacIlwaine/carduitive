@@ -35,6 +35,7 @@ export interface GameConfig {
   median_mode?: boolean
   chain_gap?: number | null
   golden_card?: boolean
+  snake?: boolean
 }
 
 export interface Lobby {
