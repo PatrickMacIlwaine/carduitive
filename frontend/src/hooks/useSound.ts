@@ -20,7 +20,7 @@ interface ToneOptions {
   sweepTo?: number
   /** Detune in cents applied to this oscillator. */
   detune?: number
-  /** Peak gain (0–1). Default 0.16. */
+  /** Peak gain (0–1), scaled by settings.volume. Default 0.16. */
   gain?: number
   /** Also play a second, slightly detuned oscillator at reduced gain. */
   detunedSecond?: boolean
@@ -29,7 +29,7 @@ interface ToneOptions {
 interface NoiseOptions {
   durationMs?: number
   delayMs?: number
-  /** Peak gain (0–1). Default 0.16. */
+  /** Peak gain (0–1), scaled by settings.volume. Default 0.16. */
   gain?: number
   /** Low-pass filter start frequency in Hz. */
   filterStartHz?: number
@@ -42,16 +42,19 @@ const DEFAULT_GAIN = 0.16
 /**
  * Loud, wild WebAudio beeps — no audio assets, lazy AudioContext on first
  * use. Every helper goes through `getContext`, which enforces the
- * `settings.sounds` gate and swallows AudioContext errors, so new effects
- * get the gate for free. The 100ms throttle lives only on `play()`.
+ * `settings.sounds` gate and the `settings.volume === 0` mute and swallows
+ * AudioContext errors, so new effects get the gate for free. `tone` and
+ * `noise` scale every gain by `settings.volume`. The 100ms throttle lives
+ * only on `play()`.
  */
 export function useSound(): UseSoundReturn {
   const { settings } = useSettings()
   const ctxRef = useRef<AudioContext | null>(null)
   const lastPlayRef = useRef(0)
+  const volume = Math.min(1, Math.max(0, settings.volume))
 
   const getContext = useCallback((): AudioContext | null => {
-    if (!settings.sounds) return null
+    if (!settings.sounds || volume <= 0) return null
     try {
       if (!ctxRef.current) {
         ctxRef.current = new (window.AudioContext ||
@@ -64,7 +67,7 @@ export function useSound(): UseSoundReturn {
       // Audio unavailable — stay silent.
       return null
     }
-  }, [settings.sounds])
+  }, [settings.sounds, volume])
 
   const tone = useCallback(
     (options: ToneOptions) => {
@@ -81,6 +84,7 @@ export function useSound(): UseSoundReturn {
           gain = DEFAULT_GAIN,
           detunedSecond = false,
         } = options
+        const scaledGain = gain * volume
         const start = ctx.currentTime + delayMs / 1000
         const end = start + durationMs / 1000
 
@@ -100,15 +104,15 @@ export function useSound(): UseSoundReturn {
           osc.stop(end)
         }
 
-        startOscillator(detune, gain)
+        startOscillator(detune, scaledGain)
         if (detunedSecond) {
-          startOscillator(detune + 18, gain * 0.6)
+          startOscillator(detune + 18, scaledGain * 0.6)
         }
       } catch {
         // Audio unavailable — stay silent.
       }
     },
-    [getContext],
+    [getContext, volume],
   )
 
   const noise = useCallback(
@@ -123,6 +127,7 @@ export function useSound(): UseSoundReturn {
           filterStartHz = 1200,
           filterSweepToHz,
         } = options
+        const scaledGain = gain * volume
         const durationSec = durationMs / 1000
         const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * durationSec)), ctx.sampleRate)
         const data = buffer.getChannelData(0)
@@ -139,7 +144,7 @@ export function useSound(): UseSoundReturn {
           filter.frequency.exponentialRampToValueAtTime(Math.max(20, filterSweepToHz), start + durationSec)
         }
         const noiseGain = ctx.createGain()
-        noiseGain.gain.setValueAtTime(gain, start)
+        noiseGain.gain.setValueAtTime(scaledGain, start)
         noiseGain.gain.exponentialRampToValueAtTime(0.001, start + durationSec)
         source.connect(filter).connect(noiseGain).connect(ctx.destination)
         source.start(start)
@@ -148,7 +153,7 @@ export function useSound(): UseSoundReturn {
         // Audio unavailable — stay silent.
       }
     },
-    [getContext],
+    [getContext, volume],
   )
 
   const play = useCallback(() => {

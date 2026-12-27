@@ -41,6 +41,8 @@ export function SettingsMenu() {
   const [open, setOpen] = useState(false)
   const { settings, updateSettings } = useSettings()
   const set = (key: keyof CarduitiveSettings) => (next: boolean) => updateSettings({ [key]: next })
+  const setVolume = (next: number) => updateSettings({ volume: Math.min(1, Math.max(0, next / 100)) })
+  const volumePercent = Math.round(settings.volume * 100)
 
   return (
     <>
@@ -75,6 +77,32 @@ export function SettingsMenu() {
                 value={settings.sounds}
                 onChange={set('sounds')}
               />
+              <div className="py-2">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium" id="settings-volume-label">
+                      Volume
+                    </p>
+                    <p className="text-xs text-muted-foreground">Sound effect volume</p>
+                  </div>
+                  <span className="shrink-0 text-sm font-medium tabular-nums" aria-live="polite">
+                    {volumePercent}%
+                  </span>
+                </div>
+                <input
+                  id="settings-volume"
+                  type="range"
+                  aria-label="Volume"
+                  aria-labelledby="settings-volume-label"
+                  aria-valuetext={`${volumePercent}%`}
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={volumePercent}
+                  onChange={(e) => setVolume(Number(e.target.value))}
+                  className="mt-2 w-full accent-primary"
+                />
+              </div>
               <Toggle
                 label="Screen effects"
                 description="Screen effects — shake & flash"
