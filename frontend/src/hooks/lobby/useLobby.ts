@@ -6,6 +6,7 @@ interface UseLobbyReturn {
   lobby: Lobby | null
   loading: boolean
   error: string | null
+  clearError: () => void
   wsConnected: boolean
   isReconnecting: boolean
   reconnectAttempt: number
@@ -607,6 +608,11 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
     }
   }, [lobbyCode])
 
+  // Clear a stale error on user request (e.g. dismissing the error banner)
+  const clearError = useCallback(() => {
+    setError(null)
+  }, [])
+
   // Initial lobby check
   useEffect(() => {
     let mounted = true
@@ -641,6 +647,7 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
     lobby,
     loading,
     error,
+    clearError,
     wsConnected,
     isReconnecting,
     reconnectAttempt,
