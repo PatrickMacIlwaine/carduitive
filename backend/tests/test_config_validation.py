@@ -59,6 +59,16 @@ def test_flip_every_valid(value):
     assert_valid({"flip_every": value})
 
 
+@pytest.mark.parametrize("value", [None, 1, 10, 100])
+def test_chain_gap_valid(value):
+    assert_valid({"chain_gap": value})
+
+
+@pytest.mark.parametrize("value", [True, False])
+def test_golden_card_valid(value):
+    assert_valid({"golden_card": value})
+
+
 @pytest.mark.parametrize("key", ["parity_mode", "chaos", "random_direction"])
 @pytest.mark.parametrize("value", [True, False])
 def test_strict_bools_valid(key, value):
@@ -119,6 +129,16 @@ def test_mistakes_allowed_invalid(value):
 @pytest.mark.parametrize("value", [0, -1, 2.5, True, "4", "None"])
 def test_flip_every_invalid(value):
     assert_invalid({"flip_every": value}, "flip_every")
+
+
+@pytest.mark.parametrize("value", [0, -1, True, False, "10", 1.5, 10.0])
+def test_chain_gap_invalid(value):
+    assert_invalid({"chain_gap": value}, "chain_gap")
+
+
+@pytest.mark.parametrize("value", [1, 0, "yes", "no", None, 1.0])
+def test_golden_card_invalid(value):
+    assert_invalid({"golden_card": value}, "golden_card")
 
 
 @pytest.mark.parametrize("value", ["yes", 1, 0, None, "true"])

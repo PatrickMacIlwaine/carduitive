@@ -316,11 +316,29 @@ class LobbyManager:
         """
         Get current game state.
         If player_id provided, returns player-specific state with their private info.
+
+        Expires timed-out levels on read: a PLAYING game whose timer has
+        run out is failed via the game's timeout handling before the
+        state is returned, so HTTP game-state fetches and WebSocket
+        broadcasts built from this method see FAILED rather than a stale
+        PLAYING state. ``get_public_state`` itself stays pure; the
+        mutation happens here, at the lobby boundary. Only PLAYING
+        games are expired -- advance/restart re-deal with a fresh
+        ``game_start_time``.
         """
         lobby = self._lobbies.get(code)
         if not lobby or not lobby.game:
             return None
-        
+
+        status = getattr(lobby.game, "status", None)
+        is_playing = getattr(status, "value", status) == "playing"
+        if (
+            is_playing
+            and hasattr(lobby.game, "is_timed_out")
+            and lobby.game.is_timed_out()
+        ):
+            lobby.game.handle_action("system", "timeout", {})
+
         if player_id:
             return lobby.game.get_player_state(player_id)
         else:
