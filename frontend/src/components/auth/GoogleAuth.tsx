@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button'
-import { User } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { API_URL } from '@/contexts/AuthContext'
 
@@ -44,39 +43,5 @@ export function GoogleLoginButton({ redirect }: GoogleLoginButtonProps) {
       </svg>
       Sign in with Google
     </Button>
-  )
-}
-
-interface UserInfoProps {
-  user: {
-    name: string
-    email: string
-    avatar_url?: string
-  }
-  onLogout: () => void
-}
-
-export function UserInfo({ user, onLogout }: UserInfoProps) {
-  return (
-    <div className="flex items-center gap-3">
-      {user.avatar_url ? (
-        <img
-          src={user.avatar_url}
-          alt={user.name}
-          className="w-8 h-8 rounded-full"
-        />
-      ) : (
-        <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-          <User className="w-4 h-4 text-gray-500" />
-        </div>
-      )}
-      <div className="flex flex-col">
-        <span className="text-sm font-medium">{user.name}</span>
-        <span className="text-xs text-gray-500">{user.email}</span>
-      </div>
-      <Button onClick={onLogout} variant="ghost" size="sm" className="ml-2">
-        Logout
-      </Button>
-    </div>
   )
 }

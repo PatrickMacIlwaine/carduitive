@@ -7,8 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { API_URL } from '@/contexts/AuthContext'
 
-export const RECENT_CODES_STORAGE_KEY = 'carduitive:recentCodes'
-export const MAX_RECENT_CODES = 4
+const RECENT_CODES_STORAGE_KEY = 'carduitive:recentCodes'
+const MAX_RECENT_CODES = 4
 
 const LOBBY_CODE_REGEX = /^[A-Z]{5}$/
 

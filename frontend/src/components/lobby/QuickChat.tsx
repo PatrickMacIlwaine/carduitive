@@ -1,6 +1,6 @@
-export const QUICK_CHAT = ['🔥 Nice!', '😂', '🎉 GG!', '🤔', '👏', '👀', '😱', '💪 Let’s go!'] as const
+const QUICK_CHAT = ['🔥 Nice!', '😂', '🎉 GG!', '🤔', '👏', '👀', '😱', '💪 Let’s go!'] as const
 
-export const QUICK_CHAT_RULES = [
+const QUICK_CHAT_RULES = [
   'Lowest next!',
   'Highest next!',
   'Even next',
