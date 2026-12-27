@@ -23,6 +23,8 @@ export interface GameConfig {
   failure_mode?: 'forgiving' | 'hardcore'
   cards_sorted?: boolean
   timer_seconds?: number | null
+  direction?: 'ascending' | 'descending'
+  mistakes_allowed?: number
 }
 
 export interface Lobby {

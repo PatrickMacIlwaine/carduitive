@@ -75,7 +75,11 @@ function getPresetName(config: GameConfig): string {
   const fm = config.failure_mode ?? 'forgiving'
   const sorted = config.cards_sorted ?? true
   const timer = config.timer_seconds ?? null
+  const direction = config.direction ?? 'ascending'
+  const mistakes = config.mistakes_allowed ?? 0
 
+  if (direction === 'descending' && fm === 'hardcore' && sorted && timer === null) return 'Reverse'
+  if (mistakes > 0 && fm === 'forgiving' && sorted && timer === null) return 'Second Chance'
   if (fm === 'hardcore' && sorted && timer === 15) return 'Speed Hardcore'
   if (fm === 'hardcore' && sorted && timer === null) return 'Hardcore'
   if (fm === 'forgiving' && sorted && timer === null) return 'Classic'

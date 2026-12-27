@@ -37,6 +37,8 @@ class ClassicCarduitive(Game):
         "timer_seconds": None,  # None = no timer, int = seconds per level
         "allow_undo": False,
         "strict_order": True,
+        "direction": "ascending",  # "ascending" (play lowest) or "descending" (play highest)
+        "mistakes_allowed": 0,  # wrong plays tolerated before the level fails
     }
     
     def __init__(self, lobby_code: str, players: List[Any]):
@@ -55,6 +57,13 @@ class ClassicCarduitive(Game):
         
         # Disconnected player tracking
         self.disconnected_players: Set[str] = set()
+        self.mistakes_remaining: int = 0
+
+    def _extreme(self, cards: List[int]) -> Optional[int]:
+        """The card that must be played next: lowest ascending, highest descending."""
+        if not cards:
+            return None
+        return max(cards) if self.config.get("direction") == "descending" else min(cards)
         
     def handle_player_disconnect(self, player_id: str):
         """Mark player as disconnected"""
@@ -89,7 +98,13 @@ class ClassicCarduitive(Game):
         """
         # Merge provided config with defaults
         self.config = {**self.DEFAULT_CONFIG, **config}
-        
+
+        if self.config.get("direction") not in ("ascending", "descending"):
+            raise ValueError(f"Invalid direction: {self.config.get('direction')!r}")
+        if not isinstance(self.config.get("mistakes_allowed"), int) or self.config["mistakes_allowed"] < 0:
+            raise ValueError("mistakes_allowed must be a non-negative integer")
+        self.mistakes_remaining = self.config["mistakes_allowed"]
+
         # Reset state for new game/level
         self.played_cards = []
         self.current_player_index = 0
@@ -127,7 +142,7 @@ class ClassicCarduitive(Game):
                     hand.cards.append(full_deck[card_index])
                     card_index += 1
             if self.config.get("cards_sorted", True):
-                hand.cards.sort()
+                hand.cards.sort(reverse=self.config.get("direction") == "descending")
             self.player_hands[player.id] = hand
         
         # Store remaining deck for future levels
@@ -235,10 +250,19 @@ class ClassicCarduitive(Game):
         if not all_remaining_cards:
             return {"error": "No cards remaining"}
         
-        min_card = min(all_remaining_cards)
-        
+        min_card = self._extreme(all_remaining_cards)
+
         if card != min_card:
-            # Wrong card - must play the minimum
+            if self.mistakes_remaining > 0:
+                self.mistakes_remaining -= 1
+                self.log_action("mistake", player_id, {
+                    "card": card,
+                    "expected": min_card,
+                    "level": self.level,
+                    "mistakes_remaining": self.mistakes_remaining,
+                })
+                return self.get_public_state()
+            # Wrong card - must play the extreme
             self.status = GameStatus.FAILED
             self.log_action("fail", player_id, {
                 "card": card,
@@ -301,12 +325,12 @@ class ClassicCarduitive(Game):
         Get game state visible to all players.
         Excludes private card values.
         """
-        # Calculate the minimum remaining card across ALL players (static game logic)
+        # Calculate the extreme remaining card across ALL players
         all_remaining = []
         for h in self.player_hands.values():
             all_remaining.extend(h.cards)
-        
-        min_remaining = min(all_remaining) if all_remaining else None
+
+        min_remaining = self._extreme(all_remaining)
         
         state = {
             "game_type": self.get_game_type(),
@@ -316,6 +340,7 @@ class ClassicCarduitive(Game):
             "last_played": self.played_cards[-1] if self.played_cards else None,
             "next_expected": min_remaining,
             "attempts": self.attempts,
+            "mistakes_remaining": self.mistakes_remaining,
             "max_level_reached": self.max_level_reached,
             "player_hands": {
                 player_id: {
