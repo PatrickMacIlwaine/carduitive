@@ -1,6 +1,6 @@
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 import uuid
 
 
@@ -167,6 +167,24 @@ class LobbyManager:
             del self._lobbies[code]
             return True
         return False
+
+    def expire_stale_lobbies(self, ttl_seconds: float = 3600.0) -> list[str]:
+        """Expire 'waiting' lobbies idle longer than ``ttl_seconds``.
+
+        Only lobbies with status ``'waiting'`` and an ``updated_at``
+        older than ``now - ttl_seconds`` are removed. ``'playing'``,
+        ``'starting'`` and ``'ended'`` lobbies are never expired,
+        regardless of age. Returns the codes of the lobbies removed.
+        """
+        cutoff = datetime.now() - timedelta(seconds=ttl_seconds)
+        expired = [
+            code
+            for code, lobby in list(self._lobbies.items())
+            if lobby.status == "waiting" and lobby.updated_at < cutoff
+        ]
+        for code in expired:
+            self.delete_lobby(code)
+        return expired
     
     def lobby_exists(self, code: str) -> bool:
         """Check if a lobby exists."""
