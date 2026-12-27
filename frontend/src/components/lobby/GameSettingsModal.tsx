@@ -1,4 +1,4 @@
-import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, Sparkles } from 'lucide-react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
@@ -42,12 +42,6 @@ const PRESETS: { label: string; description: string; icon: typeof Heart; config:
     icon: LifeBuoy,
     config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 1 },
   },
-  {
-    label: 'Wild',
-    description: 'A joker per level, shuffled hands',
-    icon: Sparkles,
-    config: { failure_mode: 'forgiving', cards_sorted: false, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, jokers_per_level: 1 },
-  },
 ]
 
 function configMatchesPreset(config: GameConfig, preset: GameConfig): boolean {
@@ -56,8 +50,7 @@ function configMatchesPreset(config: GameConfig, preset: GameConfig): boolean {
     (config.cards_sorted ?? true) === (preset.cards_sorted ?? true) &&
     (config.timer_seconds ?? null) === (preset.timer_seconds ?? null) &&
     (config.direction ?? 'ascending') === (preset.direction ?? 'ascending') &&
-    (config.mistakes_allowed ?? 0) === (preset.mistakes_allowed ?? 0) &&
-    (config.jokers_per_level ?? 0) === (preset.jokers_per_level ?? 0)
+    (config.mistakes_allowed ?? 0) === (preset.mistakes_allowed ?? 0)
   )
 }
 

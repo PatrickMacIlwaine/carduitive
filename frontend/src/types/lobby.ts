@@ -25,7 +25,6 @@ export interface GameConfig {
   timer_seconds?: number | null
   direction?: 'ascending' | 'descending'
   mistakes_allowed?: number
-  jokers_per_level?: number
 }
 
 export interface Lobby {
