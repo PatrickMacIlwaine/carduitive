@@ -51,7 +51,7 @@ export function SettingsMenu() {
       </Button>
 
       {open && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center">
+        <div aria-label="Settings" className="fixed inset-0 z-[90] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
           <Card className="relative z-10 w-full max-w-sm mx-4">
             <CardHeader>

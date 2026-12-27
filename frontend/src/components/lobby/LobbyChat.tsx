@@ -150,6 +150,7 @@ function DefaultChat({
       <CardContent className="flex-1 flex flex-col min-h-0">
         <div
           ref={messagesContainerRef}
+          aria-live="polite"
           className="flex-1 overflow-y-auto space-y-1 pr-2 -mr-2 mb-4"
         >
           {messages.length === 0 ? (
@@ -174,6 +175,7 @@ function DefaultChat({
         <form onSubmit={handleSubmit} className="flex gap-2 flex-shrink-0">
           <Input
             ref={inputRef}
+            aria-label="Chat message"
             placeholder={disabled ? "Connecting..." : "Type a message..."}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -262,8 +264,9 @@ function OverlayChat({
         </Button>
       </div>
       
-      <div 
+      <div
         ref={messagesContainerRef}
+        aria-live="polite"
         className="flex-1 overflow-y-auto p-2 space-y-1 max-h-[180px]"
         style={{ 
           maskImage: 'linear-gradient(to bottom, transparent, black 10%, black 90%, transparent)',
@@ -290,6 +293,7 @@ function OverlayChat({
       <form onSubmit={handleSubmit} className="flex gap-1 p-2 border-t">
         <Input
           ref={inputRef}
+          aria-label="Chat message"
           placeholder={disabled ? "..." : "Type..."}
           value={input}
           onChange={(e) => setInput(e.target.value)}
