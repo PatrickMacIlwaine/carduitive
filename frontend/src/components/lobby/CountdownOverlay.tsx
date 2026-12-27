@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
 interface CountdownOverlayProps {
   count: number | null
@@ -7,8 +7,26 @@ interface CountdownOverlayProps {
 }
 
 export function CountdownOverlay({ count, onComplete }: CountdownOverlayProps) {
+  const prefersReducedMotion = useReducedMotion()
   const [displayCount, setDisplayCount] = useState<number | null>(null)
   const [showGo, setShowGo] = useState(false)
+
+  const numeralInitial = prefersReducedMotion
+    ? { opacity: 0 }
+    : { scale: 1.4, opacity: 0 }
+  const numeralAnimate = prefersReducedMotion
+    ? { opacity: 1 }
+    : { scale: 1, opacity: 1 }
+  const countExit = prefersReducedMotion
+    ? { opacity: 0 }
+    : { scale: 0.5, opacity: 0 }
+  const goExit = prefersReducedMotion ? { opacity: 0 } : { scale: 1.5, opacity: 0 }
+  const subtitleInitial = prefersReducedMotion
+    ? { opacity: 0 }
+    : { opacity: 0, y: 20 }
+  const subtitleAnimate = prefersReducedMotion
+    ? { opacity: 1 }
+    : { opacity: 1, y: 0 }
 
   useEffect(() => {
     if (count === null) {
@@ -37,19 +55,19 @@ export function CountdownOverlay({ count, onComplete }: CountdownOverlayProps) {
         {showGo ? (
           <motion.div
             key="go"
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 1.5, opacity: 0 }}
+            initial={numeralInitial}
+            animate={numeralAnimate}
+            exit={goExit}
             transition={{ duration: 0.3 }}
             className="text-center"
           >
-            <div className="text-8xl md:text-9xl font-bold text-primary">
+            <div className="text-8xl md:text-9xl font-extrabold text-primary">
               GO!
             </div>
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
+              initial={subtitleInitial}
+              animate={subtitleAnimate}
+              transition={{ delay: prefersReducedMotion ? 0 : 0.2 }}
               className="mt-4 text-2xl text-muted-foreground"
             >
               Game Starting...
@@ -58,19 +76,19 @@ export function CountdownOverlay({ count, onComplete }: CountdownOverlayProps) {
         ) : (
           <motion.div
             key={displayCount}
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.5, opacity: 0 }}
+            initial={numeralInitial}
+            animate={numeralAnimate}
+            exit={countExit}
             transition={{ duration: 0.3 }}
             className="text-center"
           >
-            <div className="text-8xl md:text-9xl font-bold text-primary">
+            <div className="text-8xl md:text-9xl font-extrabold text-primary">
               {displayCount}
             </div>
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
+              initial={subtitleInitial}
+              animate={subtitleAnimate}
+              transition={{ delay: prefersReducedMotion ? 0 : 0.2 }}
               className="mt-4 text-2xl text-muted-foreground"
             >
               Get Ready...
