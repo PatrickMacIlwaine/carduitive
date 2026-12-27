@@ -13,6 +13,7 @@ interface GameBoardProps {
     played_cards: number[]
     next_expected: number
     mistakes_remaining?: number
+    current_direction?: 'ascending' | 'descending'
     config?: { direction?: 'ascending' | 'descending' }
     player_hands: {
       [playerId: string]: {
@@ -63,6 +64,7 @@ export function GameBoard({
     progression
   } = gameState
 
+  const displayDirection = gameState.current_direction ?? gameState.config?.direction
   const myCards = my_hand?.cards || []
   const otherPlayers = players.filter(p => p.id !== currentPlayerId)
 
@@ -85,7 +87,7 @@ export function GameBoard({
           <div className="inline-flex items-center gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-primary/10 text-primary">
             <span className="font-bold text-base md:text-lg">Level {level}</span>
           </div>
-          {gameState.config?.direction === 'descending' && (
+          {displayDirection === 'descending' && (
             <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-bold text-sm">
               Highest next ↓
             </div>

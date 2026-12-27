@@ -1,4 +1,4 @@
-import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy } from 'lucide-react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
@@ -16,31 +16,49 @@ const PRESETS: { label: string; description: string; icon: typeof Heart; config:
     label: 'Classic',
     description: 'Forgiving, sorted, no timer',
     icon: Heart,
-    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0 },
+    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
   },
   {
     label: 'Hardcore',
     description: 'Back to Level 1 on failure',
     icon: Skull,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0 },
+    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
   },
   {
     label: 'Speed Hardcore',
     description: 'Hardcore + 15s timer per level',
     icon: Zap,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: 15, direction: 'ascending', mistakes_allowed: 0 },
+    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: 15, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
   },
   {
     label: 'Reverse',
     description: 'Play the highest card, hardcore',
     icon: ArrowDownZA,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null, direction: 'descending', mistakes_allowed: 0 },
+    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null, direction: 'descending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
   },
   {
     label: 'Second Chance',
     description: 'One wrong play per level, no fail',
     icon: LifeBuoy,
-    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 1 },
+    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 1, flip_every: null, parity_mode: false, traps_per_level: 0 },
+  },
+  {
+    label: 'Flip-Flop',
+    description: 'Direction flips every 4 plays',
+    icon: RefreshCcw,
+    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: 4, parity_mode: false, traps_per_level: 0 },
+  },
+  {
+    label: 'Parity Patrol',
+    description: 'Alternate even, odd, even, odd',
+    icon: Scale,
+    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: true, traps_per_level: 0 },
+  },
+  {
+    label: 'Traps',
+    description: 'Hidden trap cards flip the direction',
+    icon: Bomb,
+    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 2 },
   },
 ]
 
@@ -50,7 +68,10 @@ function configMatchesPreset(config: GameConfig, preset: GameConfig): boolean {
     (config.cards_sorted ?? true) === (preset.cards_sorted ?? true) &&
     (config.timer_seconds ?? null) === (preset.timer_seconds ?? null) &&
     (config.direction ?? 'ascending') === (preset.direction ?? 'ascending') &&
-    (config.mistakes_allowed ?? 0) === (preset.mistakes_allowed ?? 0)
+    (config.mistakes_allowed ?? 0) === (preset.mistakes_allowed ?? 0) &&
+    (config.flip_every ?? null) === (preset.flip_every ?? null) &&
+    (config.parity_mode ?? false) === (preset.parity_mode ?? false) &&
+    (config.traps_per_level ?? 0) === (preset.traps_per_level ?? 0)
   )
 }
 

@@ -25,6 +25,9 @@ export interface GameConfig {
   timer_seconds?: number | null
   direction?: 'ascending' | 'descending'
   mistakes_allowed?: number
+  flip_every?: number | null
+  parity_mode?: boolean
+  traps_per_level?: number
 }
 
 export interface Lobby {
