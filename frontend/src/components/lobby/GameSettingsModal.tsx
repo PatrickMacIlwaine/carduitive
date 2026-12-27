@@ -1,4 +1,4 @@
-import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb } from 'lucide-react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, Sigma, Sparkles, Dices, Compass } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
@@ -16,43 +16,73 @@ const PRESETS: { label: string; description: string; icon: typeof Heart; config:
     label: 'Classic',
     description: 'Sorted, no timer',
     icon: Heart,
-    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
   },
   {
     label: 'Speed',
     description: '15s timer per level',
     icon: Zap,
-    config: { cards_sorted: true, timer_seconds: 15, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: 15, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
   },
   {
     label: 'Reverse',
     description: 'Play the highest card',
     icon: ArrowDownZA,
-    config: { cards_sorted: true, timer_seconds: null, direction: 'descending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'descending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
   },
   {
     label: 'Second Chance',
     description: 'One wrong play per level, no fail',
     icon: LifeBuoy,
-    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 1, flip_every: null, parity_mode: false, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 1, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
   },
   {
     label: 'Flip-Flop',
     description: 'Direction flips every 4 plays',
     icon: RefreshCcw,
-    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: 4, parity_mode: false, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: 4, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
   },
   {
     label: 'Parity Patrol',
     description: 'Alternate even, odd, even, odd',
     icon: Scale,
-    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: true, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: true, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
   },
   {
     label: 'Traps',
     description: 'Hidden trap cards flip the direction',
     icon: Bomb,
-    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 2 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 2, filter_mode: 'all', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Odd Hunt',
+    description: 'Only odd cards count',
+    icon: Hash,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'odd', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Prime Time',
+    description: 'Only prime numbers count',
+    icon: Sigma,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'prime', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Golden',
+    description: 'Only Fibonacci numbers count',
+    icon: Sparkles,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'fibonacci', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Chaos',
+    description: 'Random card every play — good luck',
+    icon: Dices,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: true, random_direction: false },
+  },
+  {
+    label: 'Wild Direction',
+    description: 'Direction re-rolls every play',
+    icon: Compass,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: true },
   },
 ]
 
@@ -64,7 +94,10 @@ function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failu
     (config.mistakes_allowed ?? 0) === (preset.mistakes_allowed ?? 0) &&
     (config.flip_every ?? null) === (preset.flip_every ?? null) &&
     (config.parity_mode ?? false) === (preset.parity_mode ?? false) &&
-    (config.traps_per_level ?? 0) === (preset.traps_per_level ?? 0)
+    (config.traps_per_level ?? 0) === (preset.traps_per_level ?? 0) &&
+    (config.filter_mode ?? 'all') === (preset.filter_mode ?? 'all') &&
+    (config.chaos ?? false) === (preset.chaos ?? false) &&
+    (config.random_direction ?? false) === (preset.random_direction ?? false)
   )
 }
 

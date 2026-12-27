@@ -79,7 +79,15 @@ function getPresetName(config: GameConfig): string {
   const flipEvery = config.flip_every ?? null
   const parityMode = config.parity_mode ?? false
   const traps = config.traps_per_level ?? 0
+  const filterMode = config.filter_mode ?? 'all'
+  const chaos = config.chaos ?? false
+  const randomDirection = config.random_direction ?? false
 
+  if (chaos) return 'Chaos'
+  if (randomDirection) return 'Wild Direction'
+  if (filterMode === 'odd') return 'Odd Hunt'
+  if (filterMode === 'prime') return 'Prime Time'
+  if (filterMode === 'fibonacci') return 'Golden'
   if (flipEvery != null) return 'Flip-Flop'
   if (parityMode) return 'Parity Patrol'
   if (traps > 0) return 'Traps'
