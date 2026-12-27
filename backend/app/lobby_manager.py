@@ -196,12 +196,12 @@ class LobbyManager:
         if not lobby:
             return False
         
-        name_lower = name.lower()
+        normalized_name = name.strip().lower()
         for player in lobby.players:
             # Skip current player (allows re-join with same name)
             if exclude_session_id and player.session_id == exclude_session_id:
                 continue
-            if player.name.lower() == name_lower:
+            if player.name.strip().lower() == normalized_name:
                 return True
         return False
     
