@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -122,14 +123,33 @@ function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failu
 }
 
 export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isHost }: GameSettingsModalProps) {
-  if (!isOpen) return null
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose()
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, onClose])
+
+  useEffect(() => {
+    if (isOpen) {
+      closeButtonRef.current?.focus()
+    }
+  }, [isOpen])
 
   const failureMode = config.failure_mode ?? 'forgiving'
   const cardsSorted = config.cards_sorted ?? true
   const timerSeconds = config.timer_seconds ?? null
 
+  if (!isOpen) return null
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div role="dialog" aria-modal="true" aria-label="Game Settings" className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <Card className="relative z-10 w-full max-w-md mx-4 max-h-[90vh] overflow-auto">
         <CardHeader>
@@ -138,7 +158,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
               <Settings className="w-5 h-5" />
               Game Settings
             </CardTitle>
-            <Button variant="ghost" size="sm" onClick={onClose}>
+            <Button ref={closeButtonRef} variant="ghost" size="sm" onClick={onClose} aria-label="Close" className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
               <X className="w-4 h-4" />
             </Button>
           </div>
@@ -163,7 +183,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                       isActive
                         ? 'border-primary bg-primary/10 text-primary'
                         : 'border-muted hover:border-muted-foreground/30'
-                    } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                    } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
                   >
                     <Icon className="w-5 h-5" />
                     <span className="font-medium text-xs">{preset.label}</span>
@@ -187,7 +207,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                     timerSeconds === value
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'border-muted hover:border-muted-foreground/30'
-                  } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                  } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
                 >
                   <Timer className="w-5 h-5" />
                   <span className="font-medium text-xs">{value === null ? 'Off' : `${value}s`}</span>
@@ -207,7 +227,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                   failureMode === 'forgiving'
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-muted hover:border-muted-foreground/30'
-                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
               >
                 <Heart className="w-6 h-6" />
                 <span className="font-medium text-sm">Forgiving</span>
@@ -220,7 +240,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                   failureMode === 'hardcore'
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-muted hover:border-muted-foreground/30'
-                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
               >
                 <Skull className="w-6 h-6" />
                 <span className="font-medium text-sm">Hardcore</span>
@@ -240,7 +260,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                   cardsSorted
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-muted hover:border-muted-foreground/30'
-                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
               >
                 <ArrowUpAZ className="w-6 h-6" />
                 <span className="font-medium text-sm">Sorted</span>
@@ -253,7 +273,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                   !cardsSorted
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-muted hover:border-muted-foreground/30'
-                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
               >
                 <Shuffle className="w-6 h-6" />
                 <span className="font-medium text-sm">Shuffled</span>
