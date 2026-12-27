@@ -23,6 +23,7 @@ function PlayerItem({ player, isCurrentPlayer }: { player: Player; isCurrentPlay
             : 'bg-muted/50 opacity-70'
       }`}
     >
+      <span className="sr-only">{player.name} is {isConnected ? 'connected' : 'reconnecting'}</span>
       {/* Avatar */}
       <div className="relative">
         {player.avatar_url ? (
