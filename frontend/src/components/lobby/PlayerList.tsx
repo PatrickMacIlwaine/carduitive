@@ -1,4 +1,4 @@
-import { User, Crown, Loader2, CheckCircle2, Wifi, WifiOff } from 'lucide-react'
+import { User, Crown, Loader2, CheckCircle2, Wifi } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { Player, CurrentPlayer } from '@/types/lobby'
 import { playerColor } from '@/lib/playerColor'
@@ -14,13 +14,16 @@ function PlayerItem({ player, isCurrentPlayer }: { player: Player; isCurrentPlay
   const isConnected = player.is_connected ?? false
   
   return (
-    <div 
+    <div
       className={`flex items-center gap-3 p-3 rounded-lg transition-colors ${
-        isCurrentPlayer 
-          ? 'bg-primary/10 border border-primary/20' 
-          : 'bg-muted hover:bg-muted/80'
+        isCurrentPlayer
+          ? 'bg-primary/10 border border-primary/20'
+          : isConnected
+            ? 'bg-muted hover:bg-muted/80'
+            : 'bg-muted/50 opacity-70'
       }`}
     >
+      <span className="sr-only">{player.name} is {isConnected ? 'connected' : 'reconnecting'}</span>
       {/* Avatar */}
       <div className="relative">
         {player.avatar_url ? (
@@ -35,11 +38,11 @@ function PlayerItem({ player, isCurrentPlayer }: { player: Player; isCurrentPlay
           </div>
         )}
         {/* Connection status indicator */}
-        <div 
+        <div
           className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-background ${
-            isConnected ? 'bg-green-500' : 'bg-red-500'
+            isConnected ? 'bg-green-500' : 'bg-amber-500 animate-pulse'
           }`}
-          title={isConnected ? 'Connected' : 'Disconnected'}
+          title={isConnected ? 'Connected' : 'Reconnecting…'}
         />
       </div>
       
@@ -62,9 +65,9 @@ function PlayerItem({ player, isCurrentPlayer }: { player: Player; isCurrentPlay
               Connected
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300">
-              <WifiOff className="w-3 h-3" />
-              Offline
+            <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              Reconnecting…
             </span>
           )}
         </div>
@@ -83,6 +86,13 @@ function PlayerItem({ player, isCurrentPlayer }: { player: Player; isCurrentPlay
 export function PlayerList({ players, currentPlayer, playerCount, loading }: PlayerListProps) {
   // Count connected players
   const connectedCount = players.filter(p => p.is_connected).length
+
+  // Host first, then the current player, then everyone else in received order
+  const sortedPlayers = [
+    ...players.filter(p => p.is_host),
+    ...players.filter(p => !p.is_host && currentPlayer?.id === p.id),
+    ...players.filter(p => !p.is_host && currentPlayer?.id !== p.id),
+  ]
   
   if (loading) {
     return (
@@ -120,7 +130,7 @@ export function PlayerList({ players, currentPlayer, playerCount, loading }: Pla
               No players yet. Waiting for others to join...
             </div>
           ) : (
-            players.map((player) => (
+            sortedPlayers.map((player) => (
               <PlayerItem 
                 key={player.id} 
                 player={player}

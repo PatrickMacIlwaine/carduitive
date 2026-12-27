@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Wifi, WifiOff, Crown, Users, Copy, Check, Settings } from 'lucide-react'
+import { ArrowLeft, Wifi, WifiOff, Crown, Users, Copy, Check, Settings, AlertCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useLobby } from '@/hooks/lobby/useLobby'
 import { useClassicGame } from '@/hooks/game/useClassicGame'
@@ -11,7 +11,8 @@ import { JoinLobbyForm } from '@/components/lobby/JoinLobbyForm'
 import { CountdownOverlay } from '@/components/lobby/CountdownOverlay'
 import { GameBoard } from '@/components/lobby/GameBoard'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { GameSettingsModal } from '@/components/lobby/GameSettingsModal'
+import { GameSettingsModal, PRESETS, configMatchesPreset } from '@/components/lobby/GameSettingsModal'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import type { GameConfig } from '@/types/lobby'
 
 function LobbyHeader({
@@ -72,19 +73,57 @@ function LobbyHeader({
 }
 
 function getPresetName(config: GameConfig): string {
-  const fm = config.failure_mode ?? 'forgiving'
   const sorted = config.cards_sorted ?? true
   const timer = config.timer_seconds ?? null
   const direction = config.direction ?? 'ascending'
   const mistakes = config.mistakes_allowed ?? 0
-  const jokers = config.jokers_per_level ?? 0
+  const flipEvery = config.flip_every ?? null
+  const parityMode = config.parity_mode ?? false
+  const traps = config.traps_per_level ?? 0
+  const filterMode = config.filter_mode ?? 'all'
+  const chaos = config.chaos ?? false
+  const randomDirection = config.random_direction ?? false
+  const zigzag = config.zigzag ?? false
+  const medianMode = config.median_mode ?? false
+  const chainGap = config.chain_gap ?? null
+  const goldenCard = config.golden_card ?? false
+  const snake = config.snake ?? false
 
-  if (jokers > 0 && !sorted && fm === 'forgiving' && timer === null) return 'Wild'
-  if (direction === 'descending' && fm === 'hardcore' && sorted && timer === null) return 'Reverse'
-  if (mistakes > 0 && fm === 'forgiving' && sorted && timer === null) return 'Second Chance'
-  if (fm === 'hardcore' && sorted && timer === 15) return 'Speed Hardcore'
-  if (fm === 'hardcore' && sorted && timer === null) return 'Hardcore'
-  if (fm === 'forgiving' && sorted && timer === null) return 'Classic'
+  if (chaos) return 'Chaos'
+  if (snake) return 'Snake'
+  if (randomDirection) return 'Wild Direction'
+  if (chainGap != null) return 'Chain Reaction'
+  if (zigzag) return 'Zigzag'
+  if (medianMode) return 'Median Mindfuck'
+  if (filterMode === 'odd') return 'Odd Hunt'
+  if (filterMode === 'even') return 'Even Steven'
+  if (filterMode === 'prime') return 'Prime Time'
+  if (filterMode === 'fibonacci') return 'Golden'
+  if (flipEvery != null) return 'Flip-Flop'
+  if (parityMode) return 'Parity Patrol'
+  if (traps > 0) return 'Traps'
+  if (
+    goldenCard &&
+    sorted &&
+    timer === null &&
+    direction === 'ascending' &&
+    mistakes === 0 &&
+    flipEvery == null &&
+    !parityMode &&
+    traps === 0 &&
+    filterMode === 'all' &&
+    !chaos &&
+    !randomDirection &&
+    !zigzag &&
+    !medianMode &&
+    chainGap == null
+  ) {
+    return 'Golden'
+  }
+  if (direction === 'descending' && sorted && timer === null) return 'Reverse'
+  if (mistakes > 0 && sorted && timer === null) return 'Second Chance'
+  if (sorted && timer === 15) return 'Speed'
+  if (sorted && timer === null) return 'Classic'
   return 'Custom'
 }
 
@@ -106,12 +145,15 @@ function HostControls({
   gameConfig: GameConfig
 }) {
   const presetName = getPresetName(gameConfig)
+  const currentPreset = PRESETS.find((preset) => configMatchesPreset(gameConfig, preset.config))
+  const presetDescription = currentPreset ? currentPreset.description : 'Custom setup'
   if (!isHost) {
     return (
       <Card>
         <CardContent className="py-8 text-center space-y-3">
           <Crown className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-50" />
           <p className="text-muted-foreground">Waiting for host to start the game...</p>
+          <p className="text-xs text-muted-foreground">{presetDescription}</p>
           <Button variant="outline" size="sm" onClick={onOpenSettings}>
             <Settings className="w-4 h-4 mr-2" />
             View Settings
@@ -143,6 +185,7 @@ function HostControls({
           Game Settings
           <span className="ml-auto text-xs text-muted-foreground">{presetName}</span>
         </Button>
+        <p className="text-xs text-muted-foreground text-center">{presetDescription}</p>
         <Button
           className="w-full"
           size="lg"
@@ -158,6 +201,29 @@ function HostControls({
         )}
       </CardContent>
     </Card>
+  )
+}
+
+function LobbyErrorBanner({
+  error,
+  onDismiss,
+}: {
+  error: string
+  onDismiss: () => void
+}) {
+  return (
+    <Alert variant="destructive">
+      <AlertCircle className="h-4 w-4" />
+      <AlertDescription className="pr-8">{error}</AlertDescription>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss error"
+        className="absolute right-2 top-2 rounded-full p-1 hover:bg-destructive/10 transition-colors cursor-pointer"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </Alert>
   )
 }
 
@@ -179,9 +245,13 @@ export function LobbyPage() {
     lobby,
     loading,
     error,
+    clearError,
     wsConnected,
+    isReconnecting,
+    reconnectAttempt,
     messages,
     countdown,
+    countdownLevel,
     isStarting,
     joinLobby,
     createLobby,
@@ -209,13 +279,16 @@ export function LobbyPage() {
           </Button>
         </Link>
 
+        {error && (
+          <LobbyErrorBanner error={error} onDismiss={clearError} />
+        )}
+
         <JoinLobbyForm
           lobbyCode={code}
           isNewLobby={isNewLobby}
           onJoin={joinLobby}
           onCreate={createLobby}
           loading={loading}
-          error={error}
           user={user}
         />
       </div>
@@ -228,15 +301,31 @@ export function LobbyPage() {
   
   return (
     <div className="max-w-6xl mx-auto space-y-6">
+      {isReconnecting && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-800 text-sm"
+        >
+          <WifiOff className="w-4 h-4 shrink-0" />
+          <span>Reconnecting… (attempt {reconnectAttempt})</span>
+        </div>
+      )}
+
+      {error && (
+        <LobbyErrorBanner error={error} onDismiss={clearError} />
+      )}
+
       {/* Countdown Overlay */}
-      <CountdownOverlay 
-        count={countdown} 
-        onComplete={() => console.log('Countdown complete!')} 
+      <CountdownOverlay
+        count={countdown}
+        level={countdownLevel}
+        onComplete={() => console.log('Countdown complete!')}
       />
       
       {/* Header - Different for lobby vs game */}
       {!isPlaying && (
-        <div className="flex justify-between items-start">
+        <div className="flex flex-wrap justify-between items-start gap-2">
           <Link to="/home">
             <Button variant="ghost" className="pl-0">
               <ArrowLeft className="mr-2 w-4 h-4" />
@@ -251,7 +340,8 @@ export function LobbyPage() {
 
       {isPlaying ? (
         /* Game Mode - With Overlay Chat */
-        <div className="relative">
+        <div className="relative flex min-h-0 flex-col">
+          <div className="min-h-[32rem] min-w-0 md:min-h-0">
           <GameBoard
             gameState={lobby.game_state}
             currentPlayerId={lobby.you?.id || ''}
@@ -266,6 +356,7 @@ export function LobbyPage() {
             onRestart={restartLevel}
             timerRemaining={timerRemaining}
           />
+          </div>
           
           <LobbyChat
             mode="overlay"
@@ -274,6 +365,7 @@ export function LobbyPage() {
             disabled={!wsConnected}
             isOpen={showGameChat}
             onToggle={() => setShowGameChat(!showGameChat)}
+            currentPlayerId={lobby.you?.id}
           />
         </div>
       ) : (
@@ -287,9 +379,9 @@ export function LobbyPage() {
           />
 
           {/* Main Content */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid min-h-0 min-w-0 grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left Column - Player List */}
-            <div className="lg:col-span-1 space-y-6">
+            <div className="min-h-0 min-w-0 lg:col-span-1 space-y-6">
               <PlayerList
                 players={lobby.players}
                 currentPlayer={lobby.you}
@@ -309,11 +401,12 @@ export function LobbyPage() {
             </div>
 
             {/* Right Column - Chat */}
-            <div className="lg:col-span-2">
+            <div className="min-h-0 min-w-0 lg:col-span-2">
               <LobbyChat
                 messages={messages}
                 onSendMessage={sendChatMessage}
                 disabled={!wsConnected}
+                currentPlayerId={lobby.you?.id}
               />
             </div>
           </div>

@@ -6,9 +6,13 @@ interface UseLobbyReturn {
   lobby: Lobby | null
   loading: boolean
   error: string | null
+  clearError: () => void
   wsConnected: boolean
+  isReconnecting: boolean
+  reconnectAttempt: number
   messages: ChatMessage[]
   countdown: number | null
+  countdownLevel: number | null
   isStarting: boolean
   joinLobby: (playerName: string) => Promise<boolean>
   createLobby: (playerName: string) => Promise<boolean>
@@ -25,8 +29,11 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [wsConnected, setWsConnected] = useState(false)
+  const [isReconnecting, setIsReconnecting] = useState(false)
+  const [reconnectAttempt, setReconnectAttempt] = useState(0)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [countdown, setCountdown] = useState<number | null>(null)
+  const [countdownLevel, setCountdownLevel] = useState<number | null>(null)
   const [isStarting, setIsStarting] = useState(false)
   const [timerRemaining, setTimerRemaining] = useState<number | null>(null)
   
@@ -34,8 +41,11 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
   const playerRef = useRef<{ id: string; name: string } | null>(null)
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const reconnectAttemptsRef = useRef(0)
-  const MAX_RECONNECT_ATTEMPTS = 5
-  const RECONNECT_DELAY = 3000 // 3 seconds
+  const hasConnectedRef = useRef(false)
+  const shouldReconnectRef = useRef(true)
+  const MAX_RECONNECT_ATTEMPTS = 10
+  const BASE_RECONNECT_DELAY = 3000 // 3 seconds
+  const MAX_RECONNECT_DELAY = 30000 // 30 seconds
 
   // Fetch lobby data from API
   const fetchLobby = useCallback(async () => {
@@ -69,8 +79,29 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
     }
   }, [lobbyCode])
 
+  // Refresh lobby state when the tab regains focus, in case
+  // WebSocket messages were missed or delayed while hidden.
+  useEffect(() => {
+    let mounted = true
+
+    const handleVisibilityChange = () => {
+      if (!mounted || !lobbyCode || document.visibilityState !== 'visible') {
+        return
+      }
+      void fetchLobby()
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      mounted = false
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [fetchLobby, lobbyCode])
+
   // Connect to WebSocket
   const connectWebSocket = useCallback(() => {
+    shouldReconnectRef.current = true
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       return
     }
@@ -87,11 +118,21 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
       console.log('WebSocket connected to lobby')
       setWsConnected(true)
       setError(null)
+      setIsReconnecting(false)
+      setReconnectAttempt(0)
       // Reset reconnection attempts on successful connection
       reconnectAttemptsRef.current = 0
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current)
         reconnectTimeoutRef.current = null
+      }
+      // Re-sync state after a reconnect (not the first connection) so
+      // game_state/config/players are fresh. The first connection already
+      // fetched via the mount/join/create REST path, so skip it there.
+      if (hasConnectedRef.current) {
+        void fetchLobby()
+      } else {
+        hasConnectedRef.current = true
       }
     }
 
@@ -147,6 +188,9 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
           case 'game_update':
             // Update game state from other players' moves
             if (message.data) {
+              // Standing exception (CLAUDE.md): incoming game_update
+              // payloads are not yet discriminated by game type.
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               const gameData = message.data as any
               
               setLobby(prev => {
@@ -180,6 +224,7 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
             // New level started (advance or restart)
             console.log('Level started:', message.data)
             setCountdown(null)
+            setCountdownLevel(null)
             setTimerRemaining(null)
             setIsStarting(false)
 
@@ -283,19 +328,26 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
               console.log('Countdown:', count)
               setCountdown(count)
               setIsStarting(true)
-              
+              if ('level' in message.data && typeof message.data.level === 'number') {
+                setCountdownLevel(message.data.level)
+              }
+
               // Clear countdown after it reaches 0
               if (count === 0) {
                 setTimeout(() => {
                   setCountdown(null)
+                  setCountdownLevel(null)
                   setIsStarting(false)
                 }, 1500)
               }
             }
             break
             
-          case 'game_started':
+          case 'game_started': {
             console.log('Game started:', message.data)
+            // Standing exception (CLAUDE.md): incoming game_started
+            // payloads are not yet discriminated by game type.
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const gameData = message.data as any
             if (gameData && gameData.game_state) {
               setLobby(prev => {
@@ -308,11 +360,13 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
               })
             }
             setCountdown(null)
+            setCountdownLevel(null)
             setIsStarting(false)
 
             // Fetch full game state with private hand info
             fetchLobby()
             break
+          }
             
           case 'error':
             console.error('WebSocket error:', message.message)
@@ -326,20 +380,30 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
     ws.onclose = () => {
       console.log('WebSocket disconnected')
       setWsConnected(false)
-      
-      // Attempt to reconnect if we haven't exceeded max attempts
+
+      // Intentional disconnects (leave / unmount) must not schedule a retry.
+      if (!shouldReconnectRef.current) {
+        setIsReconnecting(false)
+        return
+      }
+
+      // Attempt to reconnect if we haven't exceeded max attempts, backing
+      // off exponentially: 3s, 6s, 12s, 24s, then capped at 30s.
+      // State is re-synced in onopen after a successful reconnect.
       if (reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
         reconnectAttemptsRef.current++
-        console.log(`Attempting to reconnect... (${reconnectAttemptsRef.current}/${MAX_RECONNECT_ATTEMPTS})`)
-        
+        const attempt = reconnectAttemptsRef.current
+        const delay = Math.min(BASE_RECONNECT_DELAY * 2 ** (attempt - 1), MAX_RECONNECT_DELAY)
+        console.log(`Attempting to reconnect... (${attempt}/${MAX_RECONNECT_ATTEMPTS}) in ${delay}ms`)
+        setReconnectAttempt(attempt)
+        setIsReconnecting(true)
+
         reconnectTimeoutRef.current = setTimeout(() => {
-          fetchLobby().then(success => {
-            if (success && lobby) {
-              connectWebSocket()
-            }
-          })
-        }, RECONNECT_DELAY)
+          reconnectTimeoutRef.current = null
+          connectWebSocket()
+        }, delay)
       } else {
+        setIsReconnecting(false)
         console.log('Max reconnection attempts reached')
         setError('Connection lost. Please refresh the page to rejoin.')
       }
@@ -349,10 +413,18 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
       console.error('WebSocket error:', error)
       setWsConnected(false)
     }
-  }, [lobbyCode])
+  }, [lobbyCode, fetchLobby])
 
   // Disconnect WebSocket
   const disconnectWebSocket = useCallback(() => {
+    // Mark before close() so the resulting onclose does not schedule a retry.
+    shouldReconnectRef.current = false
+    hasConnectedRef.current = false
+    setIsReconnecting(false)
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current)
+      reconnectTimeoutRef.current = null
+    }
     if (wsRef.current) {
       wsRef.current.close()
       wsRef.current = null
@@ -571,6 +643,11 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
     }
   }, [lobbyCode])
 
+  // Clear a stale error on user request (e.g. dismissing the error banner)
+  const clearError = useCallback(() => {
+    setError(null)
+  }, [])
+
   // Initial lobby check
   useEffect(() => {
     let mounted = true
@@ -596,6 +673,7 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
       // Clear any pending reconnect timeout
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current)
+        reconnectTimeoutRef.current = null
       }
     }
   }, [disconnectWebSocket])
@@ -604,9 +682,13 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
     lobby,
     loading,
     error,
+    clearError,
     wsConnected,
+    isReconnecting,
+    reconnectAttempt,
     messages,
     countdown,
+    countdownLevel,
     isStarting,
     joinLobby,
     createLobby,

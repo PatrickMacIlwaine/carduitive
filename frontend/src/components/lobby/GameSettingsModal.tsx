@@ -1,5 +1,7 @@
-import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair, Link, Crown, Worm } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
 
@@ -11,65 +13,183 @@ interface GameSettingsModalProps {
   isHost: boolean
 }
 
-const PRESETS: { label: string; description: string; icon: typeof Heart; config: GameConfig }[] = [
+export const PRESETS: { label: string; description: string; icon: typeof Heart; config: Omit<GameConfig, 'failure_mode'> }[] = [
   {
     label: 'Classic',
-    description: 'Forgiving, sorted, no timer',
+    description: 'Sorted, no timer',
     icon: Heart,
-    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
   },
   {
-    label: 'Hardcore',
-    description: 'Back to Level 1 on failure',
-    icon: Skull,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0 },
-  },
-  {
-    label: 'Speed Hardcore',
-    description: 'Hardcore + 15s timer per level',
+    label: 'Speed',
+    description: '15s timer per level',
     icon: Zap,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: 15, direction: 'ascending', mistakes_allowed: 0 },
+    config: { cards_sorted: true, timer_seconds: 15, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
   },
   {
     label: 'Reverse',
-    description: 'Play the highest card, hardcore',
+    description: 'Play the highest card',
     icon: ArrowDownZA,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null, direction: 'descending', mistakes_allowed: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'descending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
   },
   {
     label: 'Second Chance',
     description: 'One wrong play per level, no fail',
     icon: LifeBuoy,
-    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 1 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 1, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
   },
   {
-    label: 'Wild',
-    description: 'A joker per level, shuffled hands',
+    label: 'Flip-Flop',
+    description: 'Direction flips every 4 plays',
+    icon: RefreshCcw,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: 4, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Parity Patrol',
+    description: 'Alternate even, odd, even, odd',
+    icon: Scale,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: true, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Traps',
+    description: 'Hidden trap cards flip the direction',
+    icon: Bomb,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 2, filter_mode: 'all', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Odd Hunt',
+    description: 'Only odd cards count',
+    icon: Hash,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'odd', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Even Steven',
+    description: 'Only even cards count',
+    icon: CircleDot,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'even', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Prime Time',
+    description: 'Only prime numbers count',
+    icon: Sigma,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'prime', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Golden',
+    description: 'Only Fibonacci numbers count',
     icon: Sparkles,
-    config: { failure_mode: 'forgiving', cards_sorted: false, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, jokers_per_level: 1 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'fibonacci', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Chaos',
+    description: 'Random card every play — good luck',
+    icon: Dices,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: true, random_direction: false },
+  },
+  {
+    label: 'Wild Direction',
+    description: 'Direction re-rolls every play',
+    icon: Compass,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: true },
+  },
+  {
+    label: 'Zigzag',
+    description: 'Highest, lowest, highest, lowest',
+    icon: ArrowDownUp,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: true, median_mode: false },
+  },
+  {
+    label: 'Median Mindfuck',
+    description: 'Play the middle card of everything left',
+    icon: Crosshair,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: true },
+  },
+  {
+    label: 'Chain Reaction',
+    description: 'Stay within 10 of the last card',
+    icon: Link,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: 10, golden_card: false },
+  },
+  {
+    label: 'Golden',
+    description: 'Playing the 100 grants a free strike',
+    icon: Crown,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: null, golden_card: true },
+  },
+  {
+    label: 'Snake',
+    description: 'Next higher card, wraps to the lowest',
+    icon: Worm,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: null, golden_card: false, snake: true },
   },
 ]
 
-function configMatchesPreset(config: GameConfig, preset: GameConfig): boolean {
+export function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failure_mode'>): boolean {
   return (
-    (config.failure_mode ?? 'forgiving') === (preset.failure_mode ?? 'forgiving') &&
     (config.cards_sorted ?? true) === (preset.cards_sorted ?? true) &&
     (config.timer_seconds ?? null) === (preset.timer_seconds ?? null) &&
     (config.direction ?? 'ascending') === (preset.direction ?? 'ascending') &&
     (config.mistakes_allowed ?? 0) === (preset.mistakes_allowed ?? 0) &&
-    (config.jokers_per_level ?? 0) === (preset.jokers_per_level ?? 0)
+    (config.flip_every ?? null) === (preset.flip_every ?? null) &&
+    (config.parity_mode ?? false) === (preset.parity_mode ?? false) &&
+    (config.traps_per_level ?? 0) === (preset.traps_per_level ?? 0) &&
+    (config.filter_mode ?? 'all') === (preset.filter_mode ?? 'all') &&
+    (config.chaos ?? false) === (preset.chaos ?? false) &&
+    (config.random_direction ?? false) === (preset.random_direction ?? false) &&
+    (config.zigzag ?? false) === (preset.zigzag ?? false) &&
+    (config.median_mode ?? false) === (preset.median_mode ?? false) &&
+    (config.chain_gap ?? null) === (preset.chain_gap ?? null) &&
+    (config.golden_card ?? false) === (preset.golden_card ?? false) &&
+    (config.snake ?? false) === (preset.snake ?? false)
   )
 }
 
 export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isHost }: GameSettingsModalProps) {
-  if (!isOpen) return null
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose()
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, onClose])
+
+  useEffect(() => {
+    if (isOpen) {
+      closeButtonRef.current?.focus()
+    }
+  }, [isOpen])
+
+  useEffect(() => {
+    if (!isOpen) {
+      setSearchQuery('')
+    }
+  }, [isOpen])
 
   const failureMode = config.failure_mode ?? 'forgiving'
   const cardsSorted = config.cards_sorted ?? true
   const timerSeconds = config.timer_seconds ?? null
 
+  const trimmedQuery = searchQuery.trim()
+  const normalizedQuery = trimmedQuery.toLowerCase()
+  const filteredPresets =
+    normalizedQuery === ''
+      ? PRESETS
+      : PRESETS.filter(
+          (preset) =>
+            preset.label.toLowerCase().includes(normalizedQuery) ||
+            preset.description.toLowerCase().includes(normalizedQuery),
+        )
+
+  if (!isOpen) return null
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div role="dialog" aria-modal="true" aria-label="Game Settings" className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <Card className="relative z-10 w-full max-w-md mx-4 max-h-[90vh] overflow-auto">
         <CardHeader>
@@ -78,7 +198,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
               <Settings className="w-5 h-5" />
               Game Settings
             </CardTitle>
-            <Button variant="ghost" size="sm" onClick={onClose}>
+            <Button ref={closeButtonRef} variant="ghost" size="sm" onClick={onClose} aria-label="Close" className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
               <X className="w-4 h-4" />
             </Button>
           </div>
@@ -90,28 +210,40 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
           {/* Presets */}
           <div>
             <label className="text-sm font-medium mb-2 block">Game Mode</label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-              {PRESETS.map((preset) => {
-                const Icon = preset.icon
-                const isActive = configMatchesPreset(config, preset.config)
-                return (
-                  <button
-                    key={preset.label}
-                    disabled={!isHost}
-                    onClick={() => onConfigChange(preset.config)}
-                    className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition-colors ${
-                      isActive
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-muted hover:border-muted-foreground/30'
-                    } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
-                  >
-                    <Icon className="w-5 h-5" />
-                    <span className="font-medium text-xs">{preset.label}</span>
-                    <span className="text-[10px] text-muted-foreground text-center leading-tight">{preset.description}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <Input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search modes…"
+              aria-label="Search game modes"
+              className="mb-2"
+            />
+            {filteredPresets.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No modes match “{trimmedQuery}”.</p>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                {filteredPresets.map((preset) => {
+                  const Icon = preset.icon
+                  const isActive = configMatchesPreset(config, preset.config)
+                  return (
+                    <button
+                      key={preset.label}
+                      disabled={!isHost}
+                      onClick={() => onConfigChange({ ...preset.config, failure_mode: config.failure_mode ?? 'forgiving' })}
+                      className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition-colors ${
+                        isActive
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-muted hover:border-muted-foreground/30'
+                      } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span className="font-medium text-xs">{preset.label}</span>
+                      <span className="text-[10px] text-muted-foreground text-center leading-tight">{preset.description}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           {/* Timer */}
@@ -127,7 +259,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                     timerSeconds === value
                       ? 'border-primary bg-primary/10 text-primary'
                       : 'border-muted hover:border-muted-foreground/30'
-                  } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                  } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
                 >
                   <Timer className="w-5 h-5" />
                   <span className="font-medium text-xs">{value === null ? 'Off' : `${value}s`}</span>
@@ -147,7 +279,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                   failureMode === 'forgiving'
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-muted hover:border-muted-foreground/30'
-                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
               >
                 <Heart className="w-6 h-6" />
                 <span className="font-medium text-sm">Forgiving</span>
@@ -160,7 +292,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                   failureMode === 'hardcore'
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-muted hover:border-muted-foreground/30'
-                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
               >
                 <Skull className="w-6 h-6" />
                 <span className="font-medium text-sm">Hardcore</span>
@@ -180,7 +312,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                   cardsSorted
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-muted hover:border-muted-foreground/30'
-                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
               >
                 <ArrowUpAZ className="w-6 h-6" />
                 <span className="font-medium text-sm">Sorted</span>
@@ -193,7 +325,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                   !cardsSorted
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-muted hover:border-muted-foreground/30'
-                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
               >
                 <Shuffle className="w-6 h-6" />
                 <span className="font-medium text-sm">Shuffled</span>

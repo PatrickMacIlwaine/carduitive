@@ -1,6 +1,6 @@
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 import uuid
 
 
@@ -167,6 +167,24 @@ class LobbyManager:
             del self._lobbies[code]
             return True
         return False
+
+    def expire_stale_lobbies(self, ttl_seconds: float = 3600.0) -> list[str]:
+        """Expire 'waiting' lobbies idle longer than ``ttl_seconds``.
+
+        Only lobbies with status ``'waiting'`` and an ``updated_at``
+        older than ``now - ttl_seconds`` are removed. ``'playing'``,
+        ``'starting'`` and ``'ended'`` lobbies are never expired,
+        regardless of age. Returns the codes of the lobbies removed.
+        """
+        cutoff = datetime.now() - timedelta(seconds=ttl_seconds)
+        expired = [
+            code
+            for code, lobby in list(self._lobbies.items())
+            if lobby.status == "waiting" and lobby.updated_at < cutoff
+        ]
+        for code in expired:
+            self.delete_lobby(code)
+        return expired
     
     def lobby_exists(self, code: str) -> bool:
         """Check if a lobby exists."""
@@ -178,12 +196,12 @@ class LobbyManager:
         if not lobby:
             return False
         
-        name_lower = name.lower()
+        normalized_name = name.strip().lower()
         for player in lobby.players:
             # Skip current player (allows re-join with same name)
             if exclude_session_id and player.session_id == exclude_session_id:
                 continue
-            if player.name.lower() == name_lower:
+            if player.name.strip().lower() == normalized_name:
                 return True
         return False
     
@@ -316,11 +334,29 @@ class LobbyManager:
         """
         Get current game state.
         If player_id provided, returns player-specific state with their private info.
+
+        Expires timed-out levels on read: a PLAYING game whose timer has
+        run out is failed via the game's timeout handling before the
+        state is returned, so HTTP game-state fetches and WebSocket
+        broadcasts built from this method see FAILED rather than a stale
+        PLAYING state. ``get_public_state`` itself stays pure; the
+        mutation happens here, at the lobby boundary. Only PLAYING
+        games are expired -- advance/restart re-deal with a fresh
+        ``game_start_time``.
         """
         lobby = self._lobbies.get(code)
         if not lobby or not lobby.game:
             return None
-        
+
+        status = getattr(lobby.game, "status", None)
+        is_playing = getattr(status, "value", status) == "playing"
+        if (
+            is_playing
+            and hasattr(lobby.game, "is_timed_out")
+            and lobby.game.is_timed_out()
+        ):
+            lobby.game.handle_action("system", "timeout", {})
+
         if player_id:
             return lobby.game.get_player_state(player_id)
         else:

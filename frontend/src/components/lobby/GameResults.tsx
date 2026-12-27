@@ -1,9 +1,10 @@
+import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { useEffect } from 'react'
 import { ConfettiBurst } from '@/components/ConfettiBurst'
-import { useSound } from '@/hooks/useSound'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { playerColor } from '@/lib/playerColor'
+import { recordResult } from '@/lib/stats'
 
 interface PlayHistoryEntry {
   player_id: string
@@ -37,6 +38,8 @@ interface GameResultsProps {
       available_actions: string[]
       message: string
       restart_level?: number
+      next_level?: number
+      max_level?: number
       play_history?: PlayHistoryEntry[]
       failure?: FailureInfo
       is_timeout?: boolean
@@ -52,13 +55,15 @@ interface GameResultsProps {
   onRestart: () => void
 }
 
-function TimelineCard({ value, playerName, isYou, variant = 'default', delay = 0 }: {
+function TimelineCard({ value, playerName, playerId, isYou, variant = 'default', delay = 0 }: {
   value: number
   playerName: string
+  playerId?: string
   isYou: boolean
   variant?: 'default' | 'error' | 'expected'
   delay?: number
 }) {
+  const color = playerId ? playerColor(playerId) : undefined
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.8 }}
@@ -74,13 +79,23 @@ function TimelineCard({ value, playerName, isYou, variant = 'default', delay = 0
           variant === 'expected' && "bg-green-100 dark:bg-green-950 border-green-400 dark:border-green-700 text-green-700 dark:text-green-400"
         )}
       >
-        {value === 0 ? '★' : value}
+        {value}
       </div>
-      <span className={cn(
-        "text-[10px] truncate max-w-[3.5rem] text-center",
-        isYou ? "text-primary font-medium" : "text-muted-foreground"
-      )}>
-        {isYou ? 'You' : playerName}
+      <span
+        className={cn(
+          "inline-flex items-center gap-1 text-[10px] truncate max-w-[3.5rem] text-center",
+          !color && (isYou ? "text-primary font-medium" : "text-muted-foreground")
+        )}
+        style={color ? { color } : undefined}
+      >
+        {color && (
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 shrink-0 rounded-full"
+            style={{ backgroundColor: color }}
+          />
+        )}
+        <span className="truncate">{isYou ? 'You' : playerName}</span>
       </span>
     </motion.div>
   )
@@ -108,13 +123,41 @@ export function GameResults({
 }: GameResultsProps) {
   const { status, level, player_hands, my_hand, progression } = gameState
   const isWin = status === 'success'
+  const availableActions = progression?.available_actions ?? []
+  const canAdvance = availableActions.includes('advance')
+  const canRestart = availableActions.includes('restart')
+  const isDeckConquered = isWin && canRestart && !canAdvance
+
+  // Record the result exactly once per (level, status). This component only
+  // renders on 'success'/'failed' (see GameBoard), so every render here is a
+  // level that ended. The ref key resets itself when a new level/status
+  // arrives, and dies with the component on unmount.
+  const recordedResultKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    const key = `${level}-${status}`
+    if (recordedResultKeyRef.current === key) return
+    recordedResultKeyRef.current = key
+    recordResult({ level, won: status === 'success' })
+  }, [level, status])
   const isTimeout = progression?.is_timeout ?? false
   const failure = progression?.failure
   const playHistory = progression?.play_history ?? []
   const restartLevel = progression?.restart_level ?? level
+  const maxLevel = progression?.max_level
+
+  // Who held the card that should have been played (failure reveal only).
+  let expectedHolder: string | undefined
+  if (failure) {
+    for (const player of players) {
+      if (player_hands[player.id]?.cards?.includes(failure.card_expected)) {
+        expectedHolder = player.id === currentPlayerId ? 'you' : player.name
+        break
+      }
+    }
+  }
 
   // On failure: collect remaining cards per player for display after the timeline
-  const remainingByPlayer: { name: string; isYou: boolean; cards: number[] }[] = []
+  const remainingByPlayer: { playerId: string; name: string; isYou: boolean; cards: number[] }[] = []
   if (!isWin) {
     for (const player of players) {
       const handInfo = player_hands[player.id]
@@ -122,17 +165,14 @@ export function GameResults({
       const isYou = player.id === currentPlayerId
       const cards = isYou && my_hand ? my_hand.cards : (handInfo.cards ?? [])
       if (cards.length > 0) {
-        remainingByPlayer.push({ name: player.name, isYou, cards })
+        remainingByPlayer.push({ playerId: player.id, name: player.name, isYou, cards })
       }
     }
   }
 
-  const sound = useSound()
-  useEffect(() => {
-    if (isWin) sound.success()
-    else sound.fail()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status])
+  // End-of-level sounds (success / explosion) are played by GameBoard on
+  // the status transition, so they fire exactly once. This overlay only
+  // visualises the result (confetti included).
 
   return (
     <>
@@ -149,17 +189,38 @@ export function GameResults({
             animate={{ scale: 1 }}
             transition={{ type: "spring", bounce: 0.5 }}
           >
+            {isDeckConquered && (
+              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-2 text-amber-500">
+                🏆 Deck Conquered!
+              </h2>
+            )}
             <CardTitle className={cn(
-              "text-4xl mb-2",
-              isWin ? "text-green-500" : "text-red-500"
+              "text-4xl md:text-5xl font-extrabold tracking-tight mb-2",
+              isWin ? "text-green-500" : isTimeout ? "text-amber-500" : "text-red-500"
             )}>
-              {isWin ? '🎉 Level Complete!' : isTimeout ? '⏰ Time\'s Up!' : '💥 Level Failed'}
+              {isWin ? '🎉 Level Complete!' : isTimeout ? '⏰ Time\'s up' : '💥 Level Failed'}
             </CardTitle>
-            <p className="text-muted-foreground">Level {level}</p>
+            <p className="text-base md:text-lg font-semibold text-foreground">
+              Level {level}{maxLevel != null ? ` of ${maxLevel}` : ''}
+            </p>
           </motion.div>
         </CardHeader>
 
         <CardContent className="space-y-5">
+          {/* Deck conquered message */}
+          {isDeckConquered && progression?.message && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900 p-4 text-center"
+              role="status"
+            >
+              <p className="text-base md:text-lg font-semibold text-green-700 dark:text-green-400">
+                {progression.message}
+              </p>
+            </motion.div>
+          )}
+
           {/* Timeout message */}
           {!isWin && isTimeout && (
             <motion.div
@@ -174,29 +235,20 @@ export function GameResults({
           )}
 
           {/* What went wrong (failed only) */}
-          {!isWin && !isTimeout && failure && (
+          {!isWin && failure && (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-4"
+              className="rounded-lg bg-red-600 text-white border border-red-700 shadow-lg p-4"
+              role="alert"
             >
-              <p className="font-medium text-red-700 dark:text-red-400 mb-2">
+              <p className="text-base md:text-lg font-bold">
                 {failure.player_id === currentPlayerId ? 'You' : failure.player_name} played{' '}
-                <span className="font-bold">{failure.card_played}</span> — should have been{' '}
-                <span className="font-bold">{failure.card_expected}</span>
+                <span className="font-extrabold">{failure.card_played}</span> — expected{' '}
+                <span className="font-extrabold">{failure.card_expected}</span>
               </p>
-              <p className="text-sm text-muted-foreground">
-                {failure.card_expected} was held by{' '}
-                {/* Find who held the expected card */}
-                {(() => {
-                  for (const player of players) {
-                    const hand = player_hands[player.id]
-                    if (hand?.cards?.includes(failure.card_expected)) {
-                      return player.id === currentPlayerId ? 'you' : player.name
-                    }
-                  }
-                  return 'another player'
-                })()}
+              <p className="mt-1 text-sm text-white/90">
+                {failure.card_expected} was held by {expectedHolder ?? 'another player'}
               </p>
             </motion.div>
           )}
@@ -214,6 +266,7 @@ export function GameResults({
                     <TimelineCard
                       value={play.card}
                       playerName={play.player_name}
+                      playerId={play.player_id}
                       isYou={play.player_id === currentPlayerId}
                       delay={idx * 0.04}
                     />
@@ -226,6 +279,7 @@ export function GameResults({
                     <TimelineCard
                       value={failure.card_played}
                       playerName={failure.player_name}
+                      playerId={failure.player_id}
                       isYou={failure.player_id === currentPlayerId}
                       variant="error"
                       delay={playHistory.length * 0.04}
@@ -243,10 +297,15 @@ export function GameResults({
               <div className="flex flex-wrap gap-4">
                 {remainingByPlayer.map((entry, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <span className={cn(
-                      "text-sm",
-                      entry.isYou ? "text-primary font-medium" : "text-muted-foreground"
-                    )}>
+                    <span
+                      className="inline-flex items-center gap-1.5 text-sm font-medium"
+                      style={{ color: playerColor(entry.playerId) }}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: playerColor(entry.playerId) }}
+                      />
                       {entry.isYou ? 'You' : entry.name}:
                     </span>
                     <div className="flex gap-1">
@@ -255,7 +314,7 @@ export function GameResults({
                           key={ci}
                           className="w-9 h-13 rounded border-2 bg-white dark:bg-slate-800 border-primary/30 flex items-center justify-center text-sm font-bold text-primary"
                         >
-                          {card === 0 ? '★' : card}
+                          {card}
                         </div>
                       ))}
                     </div>
@@ -267,25 +326,28 @@ export function GameResults({
 
           {/* Actions */}
           <div className="flex justify-center gap-4 pt-4 border-t">
-            {isWin ? (
+            {canAdvance && (
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={onAdvance}
-                className="px-8 py-3 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium shadow-lg"
+                className="inline-flex min-h-12 items-center justify-center px-8 py-3 bg-green-500 hover:bg-green-600 text-white rounded-lg text-base font-semibold shadow-lg"
               >
                 Advance to Level {level + 1}
               </motion.button>
-            ) : (
+            )}
+            {canRestart && (
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={onRestart}
-                className="px-8 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium shadow-lg"
+                className="inline-flex min-h-12 items-center justify-center px-8 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg text-base font-semibold shadow-lg"
               >
-                {restartLevel === level
-                  ? `Try Level ${level} Again`
-                  : `Back to Level ${restartLevel}`}
+                {isDeckConquered
+                  ? 'Play Again'
+                  : restartLevel === level
+                    ? `Try Level ${level} Again`
+                    : `Back to Level ${restartLevel}`}
               </motion.button>
             )}
           </div>

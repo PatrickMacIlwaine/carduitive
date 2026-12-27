@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { GoogleLoginButton } from '@/components/auth/GoogleAuth'
+import { recordRecentCode } from '@/components/lobby/LobbyCodeInput'
 import type { User as UserType } from '@/types/lobby'
 
 interface JoinLobbyFormProps {
@@ -29,12 +30,13 @@ export function JoinLobbyForm({
   const [playerName, setPlayerName] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Pre-fill name if user is authenticated
+  // Pre-fill name if user is authenticated. playerName is a dependency
+  // because the guard reads it; once set, the guard makes this a no-op.
   useEffect(() => {
     if (user && !playerName) {
       setPlayerName(user.name)
     }
-  }, [user])
+  }, [user, playerName])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -42,12 +44,14 @@ export function JoinLobbyForm({
 
     setIsSubmitting(true)
     
-    const success = isNewLobby 
+    const success = isNewLobby
       ? await onCreate(playerName.trim())
       : await onJoin(playerName.trim())
-    
-    // Reset form on failure
-    if (!success) {
+
+    if (success) {
+      recordRecentCode(lobbyCode)
+    } else {
+      // Reset form on failure
       setIsSubmitting(false)
     }
   }

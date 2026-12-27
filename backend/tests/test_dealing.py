@@ -5,10 +5,16 @@ Tests that cards are dealt randomly from 1-100 and each player gets correct coun
 """
 
 import requests
-import time
+import uuid
 from collections import defaultdict
 
 BASE_URL = "http://localhost:80"
+
+
+def get_unique_code(prefix: str) -> str:
+    # API validates codes as ^[A-Z0-9]{4,8}$; keep the first two
+    # letters of the prefix plus six hex chars (8 total).
+    return f"{prefix[:2].upper()}{uuid.uuid4().hex[:6].upper()}"
 
 
 def test_random_dealing_from_full_deck():
@@ -22,7 +28,7 @@ def test_random_dealing_from_full_deck():
     num_games = 20
     
     for game_num in range(num_games):
-        code = f"RANDOM{game_num}{int(time.time())}"
+        code = get_unique_code("RANDOM")
         
         # Vary number of players (2-10)
         num_players = (game_num % 9) + 2
@@ -91,7 +97,7 @@ def test_exact_card_count_per_level():
     print("🃏 TEST: Exact Card Count Per Level")
     print("="*70)
     
-    code = f"COUNTCHECK{int(time.time())}"
+    code = get_unique_code("COUNTCHECK")
     
     # Create lobby with 4 players
     players = []
@@ -207,7 +213,7 @@ def test_no_duplicate_cards():
     print("🃏 TEST: No Duplicate Cards")
     print("="*70)
     
-    code = f"UNIQUE{int(time.time())}"
+    code = get_unique_code("UNIQUE")
     
     # Create lobby with 5 players
     resp = requests.post(f"{BASE_URL}/api/lobbies", 

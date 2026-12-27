@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Response, Request
-from pydantic import BaseModel
-from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, BeforeValidator, Field
+from typing import Annotated, Optional, List, Dict, Any
 import json
 import asyncio
 import logging
@@ -10,6 +10,7 @@ from jose import jwt
 from app.lobby_manager import lobby_manager, Lobby
 from app.websocket import lobby_manager_ws
 from app.config import get_settings
+from app.config_validation import validate_config
 
 
 logger = logging.getLogger(__name__)
@@ -51,13 +52,69 @@ def build_you_dict(player) -> dict:
     }
 
 
+def _countdown_level(lobby, action: str) -> int:
+    """Level an advance/restart countdown is heading to.
+
+    For ``advance`` this is the next level. For ``restart`` it is level
+    1 under an effective ``hardcore`` failure mode, otherwise the
+    current level. The effective failure mode comes from
+    ``lobby.game_config`` first, then ``lobby.game.config``, defaulting
+    to ``forgiving``.
+    """
+    game = getattr(lobby, "game", None)
+
+    if action == "advance":
+        if game is not None and getattr(game, "level", None) is not None:
+            return game.level + 1
+        return (getattr(lobby, "current_level", None) or 1) + 1
+
+    if action == "restart":
+        failure_mode = "forgiving"
+        game_config = getattr(lobby, "game_config", None)
+        if (
+            isinstance(game_config, dict)
+            and game_config.get("failure_mode") is not None
+        ):
+            failure_mode = game_config["failure_mode"]
+        elif game is not None:
+            config = getattr(game, "config", None)
+            if isinstance(config, dict) and config.get("failure_mode") is not None:
+                failure_mode = config["failure_mode"]
+        if failure_mode == "hardcore":
+            return 1
+        if game is not None and getattr(game, "level", None) is not None:
+            return game.level
+        return getattr(lobby, "current_level", None) or 1
+
+    if game is not None and getattr(game, "level", None) is not None:
+        return game.level
+    return getattr(lobby, "current_level", None) or 1
+
+
+def _strip_string(value: object) -> object:
+    """Strip surrounding whitespace before field constraints are checked."""
+    return value.strip() if isinstance(value, str) else value
+
+
+# The frontend uppercases lobby codes (HomePage generates A-Z only;
+# LobbyCodeInput uppercases and filters to A-Z), so codes are validated
+# as uppercase alphanumeric. Stripping happens first so surrounding
+# whitespace does not count toward the length.
+LobbyCode = Annotated[
+    str, BeforeValidator(_strip_string), Field(pattern=r"^[A-Z0-9]{4,8}$")
+]
+PlayerName = Annotated[
+    str, BeforeValidator(_strip_string), Field(min_length=1, max_length=24)
+]
+
+
 class CreateLobbyRequest(BaseModel):
-    code: str
-    player_name: str
+    code: LobbyCode
+    player_name: PlayerName
 
 
 class JoinLobbyRequest(BaseModel):
-    player_name: str
+    player_name: PlayerName
 
 
 class ChatMessageRequest(BaseModel):
@@ -71,13 +128,6 @@ class StartGameRequest(BaseModel):
 
 class UpdateConfigRequest(BaseModel):
     config: Dict[str, Any]
-
-
-VALID_CONFIG_VALUES: Dict[str, list] = {
-    "failure_mode": ["forgiving", "hardcore"],
-    "cards_sorted": [True, False],
-    "timer_seconds": [None, 5, 10, 15],
-}
 
 
 class GameActionRequest(BaseModel):
@@ -453,12 +503,10 @@ async def update_config(
         raise HTTPException(status_code=400, detail="Cannot change settings while game is in progress")
 
     # Validate config values
-    for key, value in request.config.items():
-        if key in VALID_CONFIG_VALUES and value not in VALID_CONFIG_VALUES[key]:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid value for {key}: {value}. Must be one of {VALID_CONFIG_VALUES[key]}"
-            )
+    try:
+        validate_config(request.config)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     # Merge into lobby config
     lobby.game_config.update(request.config)
@@ -502,7 +550,13 @@ async def start_game(
     player = lobby.get_player_by_session(lobby_session)
     if not player or not player.is_host:
         raise HTTPException(status_code=403, detail="Only host can start game")
-    
+
+    # Validate config before the countdown / starting the game
+    try:
+        validate_config(request.config)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
     # Start countdown before actual game start
     lobby.status = "starting"
     
@@ -601,11 +655,16 @@ async def game_action(
     
     # For level transitions (advance/restart), run countdown first
     if request.action in ["advance", "restart"]:
+        level = _countdown_level(lobby, request.action)
         for count in [3, 2, 1]:
             await lobby_manager_ws.broadcast_to_lobby(
                 json.dumps({
                     "type": "countdown",
-                    "data": {"count": count, "message": f"Level starting in {count}..."}
+                    "data": {
+                        "count": count,
+                        "level": level,
+                        "message": f"Level starting in {count}...",
+                    }
                 }),
                 code
             )

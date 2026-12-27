@@ -412,10 +412,10 @@
 │  │  └── log_action(type, player_id, data)                     ││
 │  │                                                              ││
 │  │  ClassicCarduitive (classic.py)                            ││
-│  │  Cooperative ascending-order card game                     ││
-│  │  ├── deal_cards(level) → N cards per player from 1-100    ││
+│  │  Cooperative card game; required card via _required_card   ││
+│  │  ├── start_game(config) → deal 1..deck_size (default 100)  ││
 │  │  ├── play(player_id, card) → validate + check win/fail     ││
-│  │  │   Rule: must play the globally lowest card remaining    ││
+│  │  │   Rule: must play _required_card across all hands       ││
 │  │  ├── advance() → increment level, re-deal                  ││
 │  │  └── restart() → re-deal same level                        ││
 │  │                                                              ││
@@ -1060,11 +1060,128 @@ backend/
 
 ---
 
+## Game Modes
+
+All current modes are configurations of the single registered game type,
+`classic` (`ClassicCarduitive` in `backend/app/games/classic.py`), not
+separate game engines. The host picks a preset in
+`frontend/src/components/lobby/GameSettingsModal.tsx` (`PRESETS`); the
+preset supplies a `config` dict that is merged over
+`ClassicCarduitive.DEFAULT_CONFIG` in `start_game()`. Presets do not set
+`failure_mode` — it is preserved from the current config (default
+`forgiving`) when a preset is applied.
+
+### No joker / wild-card mode
+
+There is no Wild/joker mode in the current implementation, and jokers
+have been removed. There is no wild-card value and no `0` card: the deck
+is always the integers `1..deck_size` (`range(1, deck_size + 1)`, default
+`deck_size` 100), dealt from a shuffled copy of that deck. Playing a `0`
+is rejected as a card not in the player's hand. Legacy config keys such
+as `jokers_per_level` are unknown keys: they are ignored, not validated,
+and produce no special cards. The preset named **Wild Direction** below
+is unrelated — it only re-randomizes `direction`; it has no wild cards.
+
+### Required-card rule
+
+A play is valid only if the card played equals `_required_card()` computed
+across **all** players' remaining hands (not just the acting player's
+hand, and no turn order is enforced by `_handle_play`). The default
+(`direction: "ascending"`) requires the globally lowest remaining card;
+`"descending"` requires the globally highest. Precedence when several
+rules are enabled, highest first:
+
+`chaos` > `chain_gap` > `median_mode` > `zigzag` > `parity_mode` >
+`filter_mode` > plain extreme (lowest/highest by `current_direction`).
+
+`chain_gap` applies only after the first successful play and only when a
+remaining card is within the gap of the last played card, otherwise it
+falls through to the next rule. If `parity_mode` or a non-`all`
+`filter_mode` matches no remaining card, the rule falls back to the
+extreme among all remaining cards. `zigzag` and `median_mode` cannot both
+be enabled (`start_game` rejects the combination). Direction-changing
+effects (traps, `flip_every`, `random_direction`) apply only after a
+successful play.
+
+### Presets
+
+Each row lists every flag that differs from the Classic preset; flags
+not listed match Classic, and flags a preset omits in
+`GameSettingsModal.tsx` fall back to `DEFAULT_CONFIG`
+(`zigzag: false`, `median_mode: false`, `chain_gap: null`,
+`golden_card: false`). All presets set `cards_sorted: true`.
+
+| Preset | Distinguishing config flags | Rule |
+|--------|------------------------------|------|
+| Classic | `timer_seconds: null`, `direction: ascending`, `mistakes_allowed: 0`, `flip_every: null`, `parity_mode: false`, `traps_per_level: 0`, `filter_mode: all`, `chaos: false`, `random_direction: false` | Sorted hand, no timer; play the lowest remaining card. |
+| Speed | `timer_seconds: 15` | Classic rules with a 15-second timer per level. |
+| Reverse | `direction: descending` | Play the highest remaining card instead of the lowest. |
+| Second Chance | `mistakes_allowed: 1` | One wrong play per level is tolerated before the level fails. |
+| Flip-Flop | `flip_every: 4` | Direction flips after every 4 successful plays. |
+| Parity Patrol | `parity_mode: true` | Alternate even, odd, even, odd, starting with even; play the lowest remaining card of the required parity. |
+| Traps | `traps_per_level: 2` | Two hidden trap cards are dealt; playing one flips the direction for the rest of the level. |
+| Odd Hunt | `filter_mode: odd` | Play the lowest remaining odd card. |
+| Even Steven | `filter_mode: even` | Play the lowest remaining even card. |
+| Prime Time | `filter_mode: prime` | Play the lowest remaining prime card. |
+| Golden (filter) | `filter_mode: fibonacci` | Play the lowest remaining Fibonacci number. |
+| Chaos | `chaos: true` | The required card is a random remaining card, re-picked after each successful play. |
+| Wild Direction | `random_direction: true` | Direction is re-randomized (ascending/descending) after every successful play. |
+| Zigzag | `zigzag: true` | Alternate highest, lowest, highest, lowest, starting with the highest. |
+| Median Mindfuck | `median_mode: true` | Play the lower median of all remaining cards (`sorted(cards)[(len(cards) - 1) // 2]`). |
+| Chain Reaction | `chain_gap: 10` | After the first play, play the remaining card nearest to (within 10 of) the last played card; ties break to the lower card. |
+| Snake | `snake: true` | First play: play the smallest remaining card. After that, play the smallest remaining card strictly greater than the last played card, wrapping to the smallest remaining card when none is greater; ignores direction. Mutually exclusive with `chain_gap`. |
+| Golden (golden_card) | `golden_card: true` | Playing the `deck_size` card (100 by default) grants +1 mistake allowance, even if `mistakes_allowed` is 0. |
+
+> **Two presets share the name "Golden".** The first Golden sets
+> `filter_mode: "fibonacci"` (Fibonacci-number filter). The second Golden
+> sets `golden_card: true` and `filter_mode: "all"` (strike grant for
+> playing the `deck_size` card). They are distinct presets that happen to
+> share a label in `GameSettingsModal.tsx`; this document distinguishes
+> them as "Golden (filter)" and "Golden (golden_card)".
+
+### Configuration reference
+
+Defaults and effects below are from `ClassicCarduitive.DEFAULT_CONFIG`
+in `backend/app/games/classic.py`. Flags marked "declared only" are
+present in `DEFAULT_CONFIG` but are not read by `start_game()` or
+`_required_card()` in the current engine — do not rely on them for
+behavior. `start_game()` merges the supplied config over the defaults
+and validates the mode flags it consumes.
+
+| Flag | Type | Default | Effect |
+|------|------|---------|--------|
+| `starting_level` | `int` | `1` | Base cards per player at level 1; cards per player = `starting_level + (level - 1) * cards_per_player_per_level`. |
+| `cards_per_player_per_level` | `int` | `1` | Additional cards per player for each level above 1. |
+| `deck_size` | `int` | `100` | Deck is the integers `1..deck_size`; `start_game` fails if total cards needed exceed `deck_size`. |
+| `min_card_value` | `int` | `1` | Declared only — the deck is built as `range(1, deck_size + 1)` regardless of this value. |
+| `max_card_value` | `int` | `100` | Declared only — the deck upper bound is `deck_size`, not this value. |
+| `timing_mode` | `str` | `"relaxed"` | Declared only (`"relaxed"`, `"timed"`, `"speedrun"`); the timer is controlled by `timer_seconds`. |
+| `failure_mode` | `str` | `"forgiving"` | `"forgiving"`: restart the failed level. `"hardcore"`: restart at level 1. |
+| `cards_sorted` | `bool` | `True` | Sort each hand ascending, or descending when `direction` is `"descending"`; `False` leaves hands in deal order. |
+| `timer_seconds` | `int \| None` | `None` | `None`: no timer. An integer is the seconds allowed per level, counted from level start; expiry fails the level. |
+| `allow_undo` | `bool` | `False` | Declared only — no undo handling in the current engine. |
+| `strict_order` | `bool` | `True` | Declared only — the required card is enforced via `_required_card()` regardless of this value. |
+| `direction` | `str` | `"ascending"` | Initial `current_direction`: `"ascending"` requires the lowest remaining card, `"descending"` the highest. |
+| `mistakes_allowed` | `int` | `0` | Wrong plays tolerated before the level fails (initial `mistakes_remaining`); `golden_card` can raise this mid-level. |
+| `flip_every` | `int \| None` | `None` | `None`: off. An integer >= 1 flips the direction after every N successful plays. |
+| `parity_mode` | `bool` | `False` | Alternate even/odd required cards, starting with even; the extreme among cards of the required parity. Takes precedence over `filter_mode`. |
+| `zigzag` | `bool` | `False` | Alternate highest/lowest required card, starting with the highest. Mutually exclusive with `median_mode`. |
+| `median_mode` | `bool` | `False` | Required card is the lower median of all remaining cards. Mutually exclusive with `zigzag`. |
+| `traps_per_level` | `int` | `0` | Number of hidden trap cards randomly sampled from the dealt cards; playing one flips the direction for the rest of the level. |
+| `filter_mode` | `str` | `"all"` | `"all"`, `"odd"`, `"even"`, `"prime"`, or `"fibonacci"`; the extreme among remaining cards passing the filter. Only consulted when `parity_mode` is off. |
+| `chaos` | `bool` | `False` | Required card is a random remaining card (`chaos_target`), re-picked after each successful play. Highest precedence. |
+| `random_direction` | `bool` | `False` | Re-randomize `current_direction` after every successful play (it may stay the same). |
+| `chain_gap` | `int \| None` | `None` | `None`: off. An integer >= 1: after the first play, the required card is the nearest remaining card within this distance of the last played card (ties break to the lower card); otherwise falls through to the next rule. |
+| `snake` | `bool` | `False` | First play requires the smallest remaining card; after the first play, the smallest remaining card strictly greater than the last played card, wrapping to the smallest remaining card when none is greater. Ignores direction. Precedence below `chaos`, above `chain_gap`. Mutually exclusive with `chain_gap`. |
+| `golden_card` | `bool` | `False` | Playing the `deck_size` card grants +1 mistake allowance (at most once per level, since the card is dealt at most once). |
+
+---
+
 ## Future Enhancements
 
 ### Completed ✅
 - **User authentication**: Google OAuth with JWT tokens, avatar support, persistent sessions
-- **Game logic (Classic Carduitive)**: Cooperative ascending-order card game with server-side validation
+- **Game logic (Classic Carduitive)**: Cooperative card game (required card determined by config; default ascending/lowest) with server-side validation
 - **Real-time game state**: WebSocket-driven countdown, card play broadcast, level transitions
 - **Game UI**: Fanned card hands with Framer Motion animations, per-player opponent view
 - **GameResults overlay**: Post-round card reveal for all players on success/failure
@@ -1073,7 +1190,7 @@ backend/
 ### Planned
 - Leaderboard integration on game completion (auto-submit scores)
 - Advanced leaderboard features (filters by time range, personal bests)
-- Additional game modes (timed, speedrun)
+- Additional game types beyond `classic` (current presets are Classic configurations; see Game Modes)
 - Monitoring and logging (Cloud Monitoring, Cloud Logging)
 - User profiles with editable display names and avatars
 - Friends system and invite functionality

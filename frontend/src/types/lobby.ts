@@ -25,7 +25,17 @@ export interface GameConfig {
   timer_seconds?: number | null
   direction?: 'ascending' | 'descending'
   mistakes_allowed?: number
-  jokers_per_level?: number
+  flip_every?: number | null
+  parity_mode?: boolean
+  traps_per_level?: number
+  filter_mode?: 'all' | 'odd' | 'even' | 'prime' | 'fibonacci'
+  chaos?: boolean
+  random_direction?: boolean
+  zigzag?: boolean
+  median_mode?: boolean
+  chain_gap?: number | null
+  golden_card?: boolean
+  snake?: boolean
 }
 
 export interface Lobby {
@@ -36,6 +46,9 @@ export interface Lobby {
   you?: CurrentPlayer
   current_level?: number
   game_config?: GameConfig
+  // Standing exception (CLAUDE.md): game state shape varies until a second
+  // game mode exists, so this stays intentionally loose.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   game_state?: any  // Game state when playing
   created_at?: string
   updated_at?: string
@@ -52,6 +65,9 @@ export interface ChatMessage {
 
 export interface WebSocketMessage {
   type: 'player_joined' | 'player_left' | 'lobby_update' | 'chat' | 'connected' | 'connection_update' | 'countdown' | 'game_started' | 'game_update' | 'level_started' | 'config_update' | 'timer_tick' | 'error'
+  // Standing exception (CLAUDE.md): WebSocket payload shape varies by
+  // message type, so this stays intentionally loose.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data?: Lobby | ChatMessage | { messages: ChatMessage[]; connected_players?: string[]; count?: number; game_state?: any; game_type?: string; level?: number; status?: string; action?: string }
   player_name?: string
   message?: string
