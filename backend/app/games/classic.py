@@ -39,6 +39,7 @@ class ClassicCarduitive(Game):
         "strict_order": True,
         "direction": "ascending",  # "ascending" (play lowest) or "descending" (play highest)
         "mistakes_allowed": 0,  # wrong plays tolerated before the level fails
+        "jokers_per_level": 0,  # wild cards (value 0), at most one per player
     }
     
     def __init__(self, lobby_code: str, players: List[Any]):
@@ -60,10 +61,12 @@ class ClassicCarduitive(Game):
         self.mistakes_remaining: int = 0
 
     def _extreme(self, cards: List[int]) -> Optional[int]:
-        """The card that must be played next: lowest ascending, highest descending."""
-        if not cards:
+        """The card that must be played next: lowest ascending, highest descending.
+        Jokers (0) never count — they are playable any time."""
+        real = [c for c in cards if c != 0]
+        if not real:
             return None
-        return max(cards) if self.config.get("direction") == "descending" else min(cards)
+        return max(real) if self.config.get("direction") == "descending" else min(real)
         
     def handle_player_disconnect(self, player_id: str):
         """Mark player as disconnected"""
@@ -103,6 +106,8 @@ class ClassicCarduitive(Game):
             raise ValueError(f"Invalid direction: {self.config.get('direction')!r}")
         if not isinstance(self.config.get("mistakes_allowed"), int) or self.config["mistakes_allowed"] < 0:
             raise ValueError("mistakes_allowed must be a non-negative integer")
+        if not isinstance(self.config.get("jokers_per_level"), int) or not 0 <= self.config["jokers_per_level"] <= len(self.players):
+            raise ValueError("jokers_per_level must be between 0 and the player count")
         self.mistakes_remaining = self.config["mistakes_allowed"]
 
         # Reset state for new game/level
@@ -145,6 +150,13 @@ class ClassicCarduitive(Game):
                 hand.cards.sort(reverse=self.config.get("direction") == "descending")
             self.player_hands[player.id] = hand
         
+        # Deal wild cards (value 0), at most one per player
+        for i in range(self.config.get("jokers_per_level", 0)):
+            hand = self.player_hands[self.players[i].id]
+            hand.cards.append(0)
+            if self.config.get("cards_sorted", True):
+                hand.cards.sort(reverse=self.config.get("direction") == "descending")
+
         # Store remaining deck for future levels
         self.deck = full_deck[card_index:]
         random.shuffle(self.deck)
@@ -250,6 +262,20 @@ class ClassicCarduitive(Game):
         if not all_remaining_cards:
             return {"error": "No cards remaining"}
         
+        if card == 0:
+            # Joker: playable any time, never fails, never changes next_expected
+            hand.cards.remove(0)
+            hand.cards_played.append(0)
+            self.played_cards.append(0)
+            self.log_action("joker", player_id, {"level": self.level})
+            total_cards_remaining = sum(h.card_count for h in self.player_hands.values())
+            if total_cards_remaining == 0:
+                self.status = GameStatus.SUCCESS
+                if self.level > self.max_level_reached:
+                    self.max_level_reached = self.level
+            self.current_player_index = (self.current_player_index + 1) % len(self.players)
+            return self.get_public_state()
+
         min_card = self._extreme(all_remaining_cards)
 
         if card != min_card:
