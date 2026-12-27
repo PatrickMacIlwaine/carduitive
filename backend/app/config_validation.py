@@ -143,6 +143,9 @@ def validate_config(config: dict) -> None:
     if "random_direction" in config:
         _require_bool(config, "random_direction")
 
+    if "snake" in config:
+        _require_bool(config, "snake")
+
     if "chain_gap" in config:
         value = config["chain_gap"]
         if value is not None and (not _is_int(value) or value < 1):
@@ -150,6 +153,11 @@ def validate_config(config: dict) -> None:
                 f"Invalid chain_gap: {value!r}. "
                 "Must be None or an integer >= 1"
             )
+
+    if config.get("snake") is True and config.get("chain_gap") is not None:
+        raise ValueError(
+            "Invalid snake/chain_gap: snake and chain_gap cannot both be enabled"
+        )
 
     if "golden_card" in config:
         _require_bool(config, "golden_card")

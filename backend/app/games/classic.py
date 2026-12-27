@@ -48,6 +48,7 @@ class ClassicCarduitive(Game):
         "chaos": False,  # required card is a random remaining card (chaos_target)
         "random_direction": False,  # re-randomize direction after every successful play
         "chain_gap": None,  # None = off, int >= 1 = chain to nearest card within this distance
+        "snake": False,  # after first play, smallest remaining card greater than last played (wrap to smallest)
         "golden_card": False,  # playing the deck_size card grants +1 mistake
     }
     
@@ -154,14 +155,30 @@ class ClassicCarduitive(Game):
             return None
         return min(candidates, key=lambda c: (abs(c - last_played), c))
 
+    def _snake_card(self, cards: List[int]) -> Optional[int]:
+        """Snake candidate, or None if snake does not apply.
+
+        Only applies after the first successful play (``played_cards``
+        non-empty). The required card is the smallest remaining card
+        strictly greater than the last played card; if no remaining
+        card is greater, wrap around to the smallest remaining card.
+        Snake ignores ``direction`` (always ascending semantics).
+        """
+        if not self.config.get("snake") or not self.played_cards:
+            return None
+        last_played = self.played_cards[-1]
+        greater = [c for c in cards if c > last_played]
+        return min(greater) if greater else min(cards)
+
     def _required_card(self, cards: List[int]) -> Optional[int]:
         """The card that must be played next.
 
-        Precedence: chaos > chain > median_mode > zigzag > parity_mode >
-        filter_mode > plain extreme. Chain only applies after the first
-        successful play and only when a remaining card is within
-        ``chain_gap`` of the last played card; otherwise fall through to
-        the normal rule below. parity_mode takes precedence over
+        Precedence: chaos > snake > chain > median_mode > zigzag >
+        parity_mode > filter_mode > plain extreme. Snake and chain
+        only apply after the first successful play; otherwise fall
+        through to the normal rule below. Chain additionally only
+        applies when a remaining card is within ``chain_gap`` of the
+        last played card. parity_mode takes precedence over
         filter_mode when both are set; filter_mode is only consulted
         when parity_mode is off. For both parity_mode and filter_mode,
         if no remaining card matches, fall back to the extreme among
@@ -175,6 +192,9 @@ class ClassicCarduitive(Game):
             if self.chaos_target not in cards:
                 self._pick_chaos_target(cards)
             return self.chaos_target
+        snake_card = self._snake_card(cards)
+        if snake_card is not None:
+            return snake_card
         chain_card = self._chain_card(cards)
         if chain_card is not None:
             return chain_card
@@ -259,6 +279,8 @@ class ClassicCarduitive(Game):
             raise ValueError("chaos must be a boolean")
         if not isinstance(self.config.get("random_direction"), bool):
             raise ValueError("random_direction must be a boolean")
+        if not isinstance(self.config.get("snake"), bool):
+            raise ValueError("snake must be a boolean")
         chain_gap = self.config.get("chain_gap")
         if chain_gap is not None and (
             isinstance(chain_gap, bool)
@@ -266,6 +288,8 @@ class ClassicCarduitive(Game):
             or chain_gap < 1
         ):
             raise ValueError("chain_gap must be None or a positive integer")
+        if self.config.get("snake") and chain_gap is not None:
+            raise ValueError("snake and chain_gap cannot both be enabled")
         if not isinstance(self.config.get("golden_card"), bool):
             raise ValueError("golden_card must be a boolean")
         self.mistakes_remaining = self.config["mistakes_allowed"]
