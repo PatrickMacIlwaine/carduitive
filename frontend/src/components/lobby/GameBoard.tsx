@@ -152,6 +152,83 @@ export function GameBoard({
     prevPlayedLengthRef.current = played_cards.length
   }, [played_cards.length, playSound])
 
+  // Pulse an opponent's fan when their hand shrinks (they played a card).
+  // Track previous card_count per opponent; the first player_hands seen
+  // only initializes the ref so joining mid-level does not pulse.
+  const prevOpponentCardCountsRef = useRef<Map<string, number> | null>(null)
+  const pulseTimeoutsRef = useRef<Map<string, number>>(new Map())
+  const [pulseCounts, setPulseCounts] = useState<Record<string, number>>({})
+  const [pulsingPlayerIds, setPulsingPlayerIds] = useState<ReadonlySet<string>>(new Set())
+
+  useEffect(() => {
+    if (prevOpponentCardCountsRef.current === null) {
+      const initial = new Map<string, number>()
+      for (const [playerId, handInfo] of Object.entries(player_hands)) {
+        if (playerId !== currentPlayerId) {
+          initial.set(playerId, handInfo.card_count)
+        }
+      }
+      prevOpponentCardCountsRef.current = initial
+      return
+    }
+
+    const previous = prevOpponentCardCountsRef.current
+    const next = new Map<string, number>()
+    const justPlayed: string[] = []
+    for (const [playerId, handInfo] of Object.entries(player_hands)) {
+      if (playerId === currentPlayerId) continue
+      next.set(playerId, handInfo.card_count)
+      const previousCount = previous.get(playerId)
+      if (previousCount !== undefined && handInfo.card_count < previousCount) {
+        justPlayed.push(playerId)
+      }
+    }
+    prevOpponentCardCountsRef.current = next
+
+    if (justPlayed.length === 0) return
+
+    setPulseCounts((prevCounts) => {
+      const updated = { ...prevCounts }
+      for (const playerId of justPlayed) {
+        updated[playerId] = (updated[playerId] ?? 0) + 1
+      }
+      return updated
+    })
+    setPulsingPlayerIds((prevIds) => {
+      const updated = new Set(prevIds)
+      for (const playerId of justPlayed) {
+        updated.add(playerId)
+      }
+      return updated
+    })
+    for (const playerId of justPlayed) {
+      const existingTimeout = pulseTimeoutsRef.current.get(playerId)
+      if (existingTimeout !== undefined) {
+        window.clearTimeout(existingTimeout)
+      }
+      const timeoutId = window.setTimeout(() => {
+        pulseTimeoutsRef.current.delete(playerId)
+        setPulsingPlayerIds((prevIds) => {
+          if (!prevIds.has(playerId)) return prevIds
+          const updated = new Set(prevIds)
+          updated.delete(playerId)
+          return updated
+        })
+      }, 600)
+      pulseTimeoutsRef.current.set(playerId, timeoutId)
+    }
+  }, [player_hands, currentPlayerId])
+
+  useEffect(() => {
+    const timeouts = pulseTimeoutsRef.current
+    return () => {
+      for (const timeoutId of timeouts.values()) {
+        window.clearTimeout(timeoutId)
+      }
+      timeouts.clear()
+    }
+  }, [])
+
   const lastPlayedCard = played_cards.length > 0
     ? played_cards[played_cards.length - 1]
     : null
@@ -292,6 +369,8 @@ export function GameBoard({
             const totalPlayers = otherPlayers.length
             const rotation = (index - (totalPlayers - 1) / 2) * 10
             const isConnected = player.is_connected ?? true
+            const isPulsing = pulsingPlayerIds.has(player.id)
+            const pulseCount = pulseCounts[player.id] ?? 0
             
             return (
               <motion.div
@@ -323,7 +402,14 @@ export function GameBoard({
                 </div>
                 
                 {/* Fanned Card Backs */}
-                <div className="relative" style={{ height: '4.5rem', width: '3rem' }}>
+                <motion.div
+                  key={`${player.id}-${pulseCount}`}
+                  initial={{ scale: 1 }}
+                  animate={{ scale: isPulsing ? 1.08 : 1 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  className={cn("relative", isPulsing && "ring-2 ring-primary rounded-lg")}
+                  style={{ height: '4.5rem', width: '3rem' }}
+                >
                   {Array.from({ length: Math.min(cardCount, 5) }).map((_, i) => (
                     <div
                       key={i}
@@ -348,7 +434,7 @@ export function GameBoard({
                       +{cardCount - 5}
                     </div>
                   )}
-                </div>
+                </motion.div>
 
                 {/* Player Info */}
                 <div className="mt-2 text-center">
