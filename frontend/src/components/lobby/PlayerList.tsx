@@ -86,6 +86,13 @@ function PlayerItem({ player, isCurrentPlayer }: { player: Player; isCurrentPlay
 export function PlayerList({ players, currentPlayer, playerCount, loading }: PlayerListProps) {
   // Count connected players
   const connectedCount = players.filter(p => p.is_connected).length
+
+  // Host first, then the current player, then everyone else in received order
+  const sortedPlayers = [
+    ...players.filter(p => p.is_host),
+    ...players.filter(p => !p.is_host && currentPlayer?.id === p.id),
+    ...players.filter(p => !p.is_host && currentPlayer?.id !== p.id),
+  ]
   
   if (loading) {
     return (
@@ -123,7 +130,7 @@ export function PlayerList({ players, currentPlayer, playerCount, loading }: Pla
               No players yet. Waiting for others to join...
             </div>
           ) : (
-            players.map((player) => (
+            sortedPlayers.map((player) => (
               <PlayerItem 
                 key={player.id} 
                 player={player}

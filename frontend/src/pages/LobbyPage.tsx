@@ -247,6 +247,7 @@ export function LobbyPage() {
     reconnectAttempt,
     messages,
     countdown,
+    countdownLevel,
     isStarting,
     joinLobby,
     createLobby,
@@ -312,9 +313,10 @@ export function LobbyPage() {
       )}
 
       {/* Countdown Overlay */}
-      <CountdownOverlay 
-        count={countdown} 
-        onComplete={() => console.log('Countdown complete!')} 
+      <CountdownOverlay
+        count={countdown}
+        level={countdownLevel}
+        onComplete={() => console.log('Countdown complete!')}
       />
       
       {/* Header - Different for lobby vs game */}

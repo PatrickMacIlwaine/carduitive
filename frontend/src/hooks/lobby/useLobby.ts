@@ -12,6 +12,7 @@ interface UseLobbyReturn {
   reconnectAttempt: number
   messages: ChatMessage[]
   countdown: number | null
+  countdownLevel: number | null
   isStarting: boolean
   joinLobby: (playerName: string) => Promise<boolean>
   createLobby: (playerName: string) => Promise<boolean>
@@ -32,6 +33,7 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
   const [reconnectAttempt, setReconnectAttempt] = useState(0)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [countdown, setCountdown] = useState<number | null>(null)
+  const [countdownLevel, setCountdownLevel] = useState<number | null>(null)
   const [isStarting, setIsStarting] = useState(false)
   const [timerRemaining, setTimerRemaining] = useState<number | null>(null)
   
@@ -199,6 +201,7 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
             // New level started (advance or restart)
             console.log('Level started:', message.data)
             setCountdown(null)
+            setCountdownLevel(null)
             setTimerRemaining(null)
             setIsStarting(false)
 
@@ -302,11 +305,15 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
               console.log('Countdown:', count)
               setCountdown(count)
               setIsStarting(true)
-              
+              if ('level' in message.data && typeof message.data.level === 'number') {
+                setCountdownLevel(message.data.level)
+              }
+
               // Clear countdown after it reaches 0
               if (count === 0) {
                 setTimeout(() => {
                   setCountdown(null)
+                  setCountdownLevel(null)
                   setIsStarting(false)
                 }, 1500)
               }
@@ -327,6 +334,7 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
               })
             }
             setCountdown(null)
+            setCountdownLevel(null)
             setIsStarting(false)
 
             // Fetch full game state with private hand info
@@ -653,6 +661,7 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
     reconnectAttempt,
     messages,
     countdown,
+    countdownLevel,
     isStarting,
     joinLobby,
     createLobby,
