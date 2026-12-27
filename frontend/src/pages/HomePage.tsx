@@ -96,6 +96,23 @@ export function HomePage() {
           <Zap className="w-4 h-4 text-primary" /> Quick rounds, instant updates
         </span>
       </div>
+
+      {/* How to play */}
+      <Card>
+        <CardContent className="pt-6 space-y-3">
+          <h2 id="how-to-play-heading" className="text-sm font-semibold">
+            How to play
+          </h2>
+          <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
+            <li>Create or join a lobby</li>
+            <li>Pick a mode and start</li>
+            <li>Play the extreme card across all hands — lowest first, or highest in Reverse</li>
+          </ol>
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">17 modes</span> — Chaos picks a random target every play. Traps hide in the deck. Median Mindfuck plays the middle card.
+          </p>
+        </CardContent>
+      </Card>
     </div>
   )
 }
