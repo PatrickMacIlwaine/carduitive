@@ -30,12 +30,13 @@ export function JoinLobbyForm({
   const [playerName, setPlayerName] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Pre-fill name if user is authenticated
+  // Pre-fill name if user is authenticated. playerName is a dependency
+  // because the guard reads it; once set, the guard makes this a no-op.
   useEffect(() => {
     if (user && !playerName) {
       setPlayerName(user.name)
     }
-  }, [user])
+  }, [user, playerName])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

@@ -188,6 +188,9 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
           case 'game_update':
             // Update game state from other players' moves
             if (message.data) {
+              // Standing exception (CLAUDE.md): incoming game_update
+              // payloads are not yet discriminated by game type.
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               const gameData = message.data as any
               
               setLobby(prev => {
@@ -340,8 +343,11 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
             }
             break
             
-          case 'game_started':
+          case 'game_started': {
             console.log('Game started:', message.data)
+            // Standing exception (CLAUDE.md): incoming game_started
+            // payloads are not yet discriminated by game type.
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const gameData = message.data as any
             if (gameData && gameData.game_state) {
               setLobby(prev => {
@@ -360,6 +366,7 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
             // Fetch full game state with private hand info
             fetchLobby()
             break
+          }
             
           case 'error':
             console.error('WebSocket error:', message.message)

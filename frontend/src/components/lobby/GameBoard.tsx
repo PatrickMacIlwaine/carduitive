@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { HelpCircle, Wifi, WifiOff, Crown } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -75,7 +75,9 @@ export function GameBoard({
 
   const displayDirection = gameState.current_direction ?? gameState.config?.direction
   const trapsTriggered = gameState.traps_triggered ?? 0
-  const myCards = my_hand?.cards || []
+  // Memoized so effects depending on myCards do not re-run on every render
+  // just because a fresh fallback array was allocated.
+  const myCards = useMemo(() => my_hand?.cards ?? [], [my_hand])
   const minHandCard = myCards.length > 0 ? Math.min(...myCards) : null
   const maxHandCard = myCards.length > 0 ? Math.max(...myCards) : null
   const timerTotal = gameState.config?.timer_seconds ?? null
