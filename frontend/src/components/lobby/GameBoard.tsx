@@ -133,9 +133,12 @@ export function GameBoard({
     prevDirectionRef.current = displayDirection
   }, [status, trapsTriggered, displayDirection, triggerScreenEffect, playSuccess, playExplosion, playTrap, playFlip])
 
-  const lastPlayedCard = played_cards.length > 0 
-    ? played_cards[played_cards.length - 1] 
+  const lastPlayedCard = played_cards.length > 0
+    ? played_cards[played_cards.length - 1]
     : null
+
+  const recentPlays = played_cards.slice(-5)
+  const earlierCount = played_cards.length - recentPlays.length
 
   const handlePlayCard = useCallback((card: number) => {
     if (status === 'playing') {
@@ -382,6 +385,35 @@ export function GameBoard({
             </div>
           )}
         </div>
+
+        {/* Recent Plays Ticker */}
+        {played_cards.length > 0 && (
+          <div className="flex flex-col items-center">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5 md:mb-2">Recent plays</p>
+            <div className="flex items-center justify-center gap-1.5 md:gap-2">
+              {earlierCount > 0 && (
+                <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">+{earlierCount} earlier</span>
+              )}
+              {recentPlays.map((card, index) => {
+                const isNewest = index === recentPlays.length - 1
+                return (
+                  <motion.div
+                    key={`${played_cards.length - recentPlays.length + index}-${card}`}
+                    layout
+                    initial={isNewest ? { scale: 0.8, opacity: 0 } : false}
+                    animate={{ scale: isNewest ? 1.1 : 1, opacity: 1 }}
+                    className={cn(
+                      'w-10 h-14 md:w-12 md:h-16 rounded-md bg-white border border-slate-200 shadow-sm flex items-center justify-center',
+                      isNewest && 'ring-2 ring-primary border-primary'
+                    )}
+                  >
+                    <span className="text-lg md:text-xl font-bold text-slate-900">{card}</span>
+                  </motion.div>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom: Your Hand (Larger and Fanned) */}
