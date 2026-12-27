@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 import { API_URL } from '@/contexts/AuthContext'
 import { NavigationWarningModal } from './NavigationWarningModal'
+import { SettingsMenu } from './SettingsMenu'
 
 export function Navbar() {
   const location = useLocation()
@@ -173,6 +174,7 @@ export function Navbar() {
               )}
               <span className="sr-only">Toggle theme</span>
             </Button>
+            <SettingsMenu />
           </div>
         </div>
       </div>
