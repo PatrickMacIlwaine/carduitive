@@ -47,6 +47,8 @@ class ClassicCarduitive(Game):
         "filter_mode": "all",  # "all" | "odd" | "even" | "prime" | "fibonacci"
         "chaos": False,  # required card is a random remaining card (chaos_target)
         "random_direction": False,  # re-randomize direction after every successful play
+        "chain_gap": None,  # None = off, int >= 1 = chain to nearest card within this distance
+        "golden_card": False,  # playing the deck_size card grants +1 mistake
     }
     
     def __init__(self, lobby_code: str, players: List[Any]):
@@ -136,11 +138,30 @@ class ClassicCarduitive(Game):
     def _pick_chaos_target(self, cards: List[int]) -> None:
         self.chaos_target = random.choice(cards) if cards else None
 
+    def _chain_card(self, cards: List[int]) -> Optional[int]:
+        """Chain candidate, or None if chain does not apply / has no candidate.
+
+        Only applies after the first successful play (``played_cards``
+        non-empty) and only to remaining cards within ``chain_gap`` of
+        the last played card. Ties break to the lower card.
+        """
+        chain_gap = self.config.get("chain_gap")
+        if chain_gap is None or not self.played_cards:
+            return None
+        last_played = self.played_cards[-1]
+        candidates = [c for c in cards if abs(c - last_played) <= chain_gap]
+        if not candidates:
+            return None
+        return min(candidates, key=lambda c: (abs(c - last_played), c))
+
     def _required_card(self, cards: List[int]) -> Optional[int]:
         """The card that must be played next.
 
-        Precedence: chaos > median_mode > zigzag > parity_mode >
-        filter_mode > plain extreme. parity_mode takes precedence over
+        Precedence: chaos > chain > median_mode > zigzag > parity_mode >
+        filter_mode > plain extreme. Chain only applies after the first
+        successful play and only when a remaining card is within
+        ``chain_gap`` of the last played card; otherwise fall through to
+        the normal rule below. parity_mode takes precedence over
         filter_mode when both are set; filter_mode is only consulted
         when parity_mode is off. For both parity_mode and filter_mode,
         if no remaining card matches, fall back to the extreme among
@@ -154,6 +175,9 @@ class ClassicCarduitive(Game):
             if self.chaos_target not in cards:
                 self._pick_chaos_target(cards)
             return self.chaos_target
+        chain_card = self._chain_card(cards)
+        if chain_card is not None:
+            return chain_card
         if self.config.get("median_mode"):
             return sorted(cards)[(len(cards) - 1) // 2]
         if self.config.get("zigzag"):
@@ -235,6 +259,15 @@ class ClassicCarduitive(Game):
             raise ValueError("chaos must be a boolean")
         if not isinstance(self.config.get("random_direction"), bool):
             raise ValueError("random_direction must be a boolean")
+        chain_gap = self.config.get("chain_gap")
+        if chain_gap is not None and (
+            isinstance(chain_gap, bool)
+            or not isinstance(chain_gap, int)
+            or chain_gap < 1
+        ):
+            raise ValueError("chain_gap must be None or a positive integer")
+        if not isinstance(self.config.get("golden_card"), bool):
+            raise ValueError("golden_card must be a boolean")
         self.mistakes_remaining = self.config["mistakes_allowed"]
 
         # Reset state for new game/level
@@ -444,6 +477,17 @@ class ClassicCarduitive(Game):
             "card": card,
             "cards_remaining": hand.card_count
         })
+
+        # Golden card: successfully playing the deck_size card grants a
+        # free strike, even when no mistakes were allowed. The card is
+        # dealt at most once per level, so this fires at most once.
+        if self.config.get("golden_card") and card == self.config.get("deck_size", 100):
+            self.mistakes_remaining += 1
+            self.log_action("golden", player_id, {
+                "card": card,
+                "level": self.level,
+                "mistakes_remaining": self.mistakes_remaining,
+            })
 
         # Successful play only: traps, parity and flip_every state advance here.
         # Trap card: flip direction for the rest of the level.
