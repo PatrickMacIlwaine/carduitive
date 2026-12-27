@@ -65,6 +65,7 @@ class ClassicCarduitive(Game):
         self.attempts: int = 0
         self.max_level_reached: int = 0
         self.game_start_time: Optional[datetime] = None
+        self._deck_conquered: bool = False
         
         # Disconnected player tracking
         self.disconnected_players: Set[str] = set()
@@ -247,6 +248,7 @@ class ClassicCarduitive(Game):
         """
         # Merge provided config with defaults
         self.config = {**self.DEFAULT_CONFIG, **config}
+        self._deck_conquered = False
 
         if self.config.get("direction") not in ("ascending", "descending"):
             raise ValueError(f"Invalid direction: {self.config.get('direction')!r}")
@@ -417,15 +419,47 @@ class ClassicCarduitive(Game):
         """Advance to next level after success"""
         if self.status != GameStatus.SUCCESS:
             return {"error": "Can only advance after successful level completion"}
-        
+
+        # If the next level would need more cards than the deck holds,
+        # the deck is conquered: end the run gracefully instead of
+        # letting start_game raise ValueError.
+        next_level = self.level + 1
+        cards_per_player_next = (
+            self.config.get("starting_level", self.DEFAULT_CONFIG["starting_level"])
+            + (next_level - 1)
+            * self.config.get(
+                "cards_per_player_per_level",
+                self.DEFAULT_CONFIG["cards_per_player_per_level"],
+            )
+        )
+        total_cards_next = cards_per_player_next * len(self.players)
+        deck_size = self.config.get("deck_size", self.DEFAULT_CONFIG["deck_size"])
+        if total_cards_next > deck_size:
+            self.status = GameStatus.SUCCESS
+            self._deck_conquered = True
+            self.log_action("deck_conquered", "system", {
+                "level": self.level,
+                "next_level": next_level,
+                "total_cards_needed": total_cards_next,
+                "deck_size": deck_size,
+            })
+            return self.get_public_state()
+
         self.level += 1
         self.log_action("advance", "system", {"new_level": self.level})
-        
+
         # Restart game with new level
         return self.start_game(self.config)
-    
+
     def _handle_restart(self) -> Dict[str, Any]:
         """Restart after failure — level depends on failure_mode config"""
+        if self.status == GameStatus.SUCCESS and getattr(self, "_deck_conquered", False):
+            # Completed run, not a failure: always restart at level 1,
+            # regardless of failure_mode.
+            self.level = 1
+            self.log_action("restart", "system", {"level": self.level})
+            return self.start_game(self.config)
+
         if self.status != GameStatus.FAILED:
             return {"error": "Can only restart after level failure"}
 
@@ -654,12 +688,20 @@ class ClassicCarduitive(Game):
             ]
 
         if self.status == GameStatus.SUCCESS:
-            state["progression"] = {
-                "available_actions": ["advance"],
-                "message": f"🎉 Level {self.level} complete! Ready for Level {self.level + 1}?",
-                "next_level": self.level + 1,
-                "play_history": play_history,
-            }
+            if getattr(self, "_deck_conquered", False):
+                state["progression"] = {
+                    "available_actions": ["restart"],
+                    "message": "🏆 Deck conquered! You reached the highest possible level.",
+                    "next_level": None,
+                    "play_history": [],
+                }
+            else:
+                state["progression"] = {
+                    "available_actions": ["advance"],
+                    "message": f"🎉 Level {self.level} complete! Ready for Level {self.level + 1}?",
+                    "next_level": self.level + 1,
+                    "play_history": play_history,
+                }
         elif self.status == GameStatus.FAILED:
 
             # Check if this was a timeout or a wrong card
