@@ -1,4 +1,7 @@
 import { motion } from 'framer-motion'
+import { useEffect } from 'react'
+import { ConfettiBurst } from '@/components/ConfettiBurst'
+import { useSound } from '@/hooks/useSound'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
@@ -124,8 +127,17 @@ export function GameResults({
     }
   }
 
+  const sound = useSound()
+  useEffect(() => {
+    if (isWin) sound.success()
+    else sound.fail()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
+
   return (
-    <motion.div
+    <>
+      {isWin && <ConfettiBurst />}
+      <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       className="absolute inset-0 bg-background/95 flex items-center justify-center z-20 p-4"
@@ -279,6 +291,7 @@ export function GameResults({
           </div>
         </CardContent>
       </Card>
-    </motion.div>
+      </motion.div>
+    </>
   )
 }
