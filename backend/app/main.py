@@ -27,6 +27,7 @@ async def lifespan(app: FastAPI):
     yield
     heartbeat_task.cancel()
     timer_task.cancel()
+    await engine.dispose()
 
 
 app = FastAPI(
