@@ -41,6 +41,8 @@ class ClassicCarduitive(Game):
         "mistakes_allowed": 0,  # wrong plays tolerated before the level fails
         "flip_every": None,  # None = off, int >= 1 = flip direction every N successful plays
         "parity_mode": False,  # alternate even/odd required cards, starting with even
+        "zigzag": False,  # alternate highest/lowest required card, starting with highest
+        "median_mode": False,  # required card is the lower median of remaining cards
         "traps_per_level": 0,  # hidden trap cards that flip direction when played
         "filter_mode": "all",  # "all" | "odd" | "even" | "prime" | "fibonacci"
         "chaos": False,  # required card is a random remaining card (chaos_target)
@@ -69,6 +71,7 @@ class ClassicCarduitive(Game):
         self.current_direction: str = "ascending"
         self.flip_counter: int = 0
         self.next_parity: str = "even"
+        self.zigzag_high_next: bool = True
         self.traps: Set[int] = set()
         self.traps_triggered: int = 0
         self.chaos_target: Optional[int] = None
@@ -136,11 +139,12 @@ class ClassicCarduitive(Game):
     def _required_card(self, cards: List[int]) -> Optional[int]:
         """The card that must be played next.
 
-        Precedence: chaos > parity_mode > filter_mode > plain extreme.
-        parity_mode takes precedence over filter_mode when both are set;
-        filter_mode is only consulted when parity_mode is off. For both
-        parity_mode and filter_mode, if no remaining card matches, fall
-        back to the extreme among all remaining cards.
+        Precedence: chaos > median_mode > zigzag > parity_mode >
+        filter_mode > plain extreme. parity_mode takes precedence over
+        filter_mode when both are set; filter_mode is only consulted
+        when parity_mode is off. For both parity_mode and filter_mode,
+        if no remaining card matches, fall back to the extreme among
+        all remaining cards.
         """
         if not cards:
             return None
@@ -150,6 +154,10 @@ class ClassicCarduitive(Game):
             if self.chaos_target not in cards:
                 self._pick_chaos_target(cards)
             return self.chaos_target
+        if self.config.get("median_mode"):
+            return sorted(cards)[(len(cards) - 1) // 2]
+        if self.config.get("zigzag"):
+            return max(cards) if self.zigzag_high_next else min(cards)
         if self.config.get("parity_mode"):
             parity_cards = [
                 c for c in cards if (c % 2 == 0) == (self.next_parity == "even")
@@ -209,6 +217,12 @@ class ClassicCarduitive(Game):
             raise ValueError("flip_every must be None or a positive integer")
         if not isinstance(self.config.get("parity_mode"), bool):
             raise ValueError("parity_mode must be a boolean")
+        if not isinstance(self.config.get("zigzag"), bool):
+            raise ValueError("zigzag must be a boolean")
+        if not isinstance(self.config.get("median_mode"), bool):
+            raise ValueError("median_mode must be a boolean")
+        if self.config.get("zigzag") and self.config.get("median_mode"):
+            raise ValueError("zigzag and median_mode cannot both be enabled")
         if self.config.get("filter_mode") not in (
             "all",
             "odd",
@@ -231,6 +245,7 @@ class ClassicCarduitive(Game):
         self.current_direction = self.config["direction"]
         self.flip_counter = 0
         self.next_parity = "even"
+        self.zigzag_high_next = True
         self.traps = set()
         self.traps_triggered = 0
         self.chaos_target = None
@@ -445,6 +460,9 @@ class ClassicCarduitive(Game):
         if self.config.get("parity_mode"):
             self.next_parity = "odd" if self.next_parity == "even" else "even"
 
+        if self.config.get("zigzag"):
+            self.zigzag_high_next = not self.zigzag_high_next
+
         flip_every = self.config.get("flip_every")
         if flip_every is not None:
             self.flip_counter += 1
@@ -542,6 +560,9 @@ class ClassicCarduitive(Game):
 
         if self.config.get("parity_mode"):
             state["next_parity"] = self.next_parity
+
+        if self.config.get("zigzag"):
+            state["zigzag_next"] = "highest" if self.zigzag_high_next else "lowest"
 
         # Add progression controls when game is not playing
         if self.status in (GameStatus.SUCCESS, GameStatus.FAILED):
