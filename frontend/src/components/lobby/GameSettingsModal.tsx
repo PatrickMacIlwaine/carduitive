@@ -11,60 +11,53 @@ interface GameSettingsModalProps {
   isHost: boolean
 }
 
-const PRESETS: { label: string; description: string; icon: typeof Heart; config: GameConfig }[] = [
+const PRESETS: { label: string; description: string; icon: typeof Heart; config: Omit<GameConfig, 'failure_mode'> }[] = [
   {
     label: 'Classic',
-    description: 'Forgiving, sorted, no timer',
+    description: 'Sorted, no timer',
     icon: Heart,
-    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
   },
   {
-    label: 'Hardcore',
-    description: 'Back to Level 1 on failure',
-    icon: Skull,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
-  },
-  {
-    label: 'Speed Hardcore',
-    description: 'Hardcore + 15s timer per level',
+    label: 'Speed',
+    description: '15s timer per level',
     icon: Zap,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: 15, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: 15, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
   },
   {
     label: 'Reverse',
-    description: 'Play the highest card, hardcore',
+    description: 'Play the highest card',
     icon: ArrowDownZA,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null, direction: 'descending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'descending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0 },
   },
   {
     label: 'Second Chance',
     description: 'One wrong play per level, no fail',
     icon: LifeBuoy,
-    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 1, flip_every: null, parity_mode: false, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 1, flip_every: null, parity_mode: false, traps_per_level: 0 },
   },
   {
     label: 'Flip-Flop',
     description: 'Direction flips every 4 plays',
     icon: RefreshCcw,
-    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: 4, parity_mode: false, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: 4, parity_mode: false, traps_per_level: 0 },
   },
   {
     label: 'Parity Patrol',
     description: 'Alternate even, odd, even, odd',
     icon: Scale,
-    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: true, traps_per_level: 0 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: true, traps_per_level: 0 },
   },
   {
     label: 'Traps',
     description: 'Hidden trap cards flip the direction',
     icon: Bomb,
-    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 2 },
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 2 },
   },
 ]
 
-function configMatchesPreset(config: GameConfig, preset: GameConfig): boolean {
+function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failure_mode'>): boolean {
   return (
-    (config.failure_mode ?? 'forgiving') === (preset.failure_mode ?? 'forgiving') &&
     (config.cards_sorted ?? true) === (preset.cards_sorted ?? true) &&
     (config.timer_seconds ?? null) === (preset.timer_seconds ?? null) &&
     (config.direction ?? 'ascending') === (preset.direction ?? 'ascending') &&
@@ -112,7 +105,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                   <button
                     key={preset.label}
                     disabled={!isHost}
-                    onClick={() => onConfigChange(preset.config)}
+                    onClick={() => onConfigChange({ ...preset.config, failure_mode: config.failure_mode ?? 'forgiving' })}
                     className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition-colors ${
                       isActive
                         ? 'border-primary bg-primary/10 text-primary'
