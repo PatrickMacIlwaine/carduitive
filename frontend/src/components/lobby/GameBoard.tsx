@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { HelpCircle, Wifi, WifiOff, Crown } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { buildRuleDescription } from '@/lib/ruleDescription'
+import type { GameConfig } from '@/types/lobby'
 import { GameResults } from './GameResults'
 import { useSound } from '@/hooks/useSound'
 import { useScreenEffects } from '@/components/ScreenEffects'
@@ -16,7 +18,8 @@ interface GameBoardProps {
     mistakes_remaining?: number
     traps_triggered?: number
     current_direction?: 'ascending' | 'descending'
-    config?: { direction?: 'ascending' | 'descending' }
+    next_parity?: 'even' | 'odd'
+    config?: GameConfig
     player_hands: {
       [playerId: string]: {
         card_count: number
@@ -57,7 +60,7 @@ export function GameBoard({
   const [hoveredCard, setHoveredCard] = useState<number | null>(null)
   const sound = useSound()
   const { trigger: triggerScreenEffect, render: renderScreenEffect } = useScreenEffects()
-  const { play: playSound, success: playSuccess, explosion: playExplosion, trap: playTrap, flip: playFlip } = sound
+  const { play: playSound, success: playSuccess, explosion: playExplosion, trap: playTrap, flip: playFlip, chaos: playChaos } = sound
 
   const {
     level,
@@ -71,6 +74,12 @@ export function GameBoard({
   const displayDirection = gameState.current_direction ?? gameState.config?.direction
   const trapsTriggered = gameState.traps_triggered ?? 0
   const myCards = my_hand?.cards || []
+  const isChaos = gameState.config?.chaos === true
+  const ruleDescription = buildRuleDescription({
+    config: gameState.config,
+    currentDirection: displayDirection,
+    nextParity: gameState.next_parity,
+  })
   const otherPlayers = players.filter(p => p.id !== currentPlayerId)
 
   // Fire screen/sound effects only on transitions, never on first render
@@ -125,6 +134,9 @@ export function GameBoard({
   const handlePlayCard = (card: number) => {
     if (status === 'playing') {
       playSound()
+      if (gameState.config?.chaos) {
+        playChaos()
+      }
       onPlayCard(card)
     }
   }
@@ -160,6 +172,25 @@ export function GameBoard({
           )}
         </div>
       </div>
+
+      {/* Rule Banner: what must be played next. next_expected is only
+          shown in chaos mode, where the backend picks the target randomly
+          and the player cannot deduce it; in every other mode deducing
+          the extreme across all hands is the game. */}
+      {status === 'playing' && (
+        <div className="flex-shrink-0 px-4 -mt-1 md:-mt-2">
+          <div className="mx-auto flex w-fit max-w-full flex-wrap justify-center items-center gap-2 sm:gap-3 rounded-full border border-border bg-background/85 px-3 py-2 shadow-sm backdrop-blur md:px-4">
+            <p role="status" className="text-center text-sm md:text-base font-semibold text-foreground">
+              {ruleDescription}
+            </p>
+            {isChaos && gameState.next_expected != null && (
+              <span className="inline-flex items-center px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-primary text-primary-foreground font-extrabold text-lg md:text-2xl">
+                TARGET: {gameState.next_expected === 0 ? '★' : gameState.next_expected}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Opponent Cards - Fanned */}
       <div className="flex-shrink-0 py-2 md:py-4 px-4">
