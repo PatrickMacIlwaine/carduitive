@@ -114,6 +114,18 @@ def validate_config(config: dict) -> None:
     if "parity_mode" in config:
         _require_bool(config, "parity_mode")
 
+    if "zigzag" in config:
+        _require_bool(config, "zigzag")
+
+    if "median_mode" in config:
+        _require_bool(config, "median_mode")
+
+    if config.get("zigzag") and config.get("median_mode"):
+        raise ValueError(
+            "Invalid zigzag/median_mode: zigzag and median_mode "
+            "cannot both be enabled"
+        )
+
     if "traps_per_level" in config:
         value = config["traps_per_level"]
         if not _is_int(value) or not 0 <= value <= MAX_TRAPS_PER_LEVEL:
