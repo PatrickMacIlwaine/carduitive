@@ -11,28 +11,34 @@ export interface CarduitiveSettings {
   volume: number
 }
 
-const DEFAULTS: CarduitiveSettings = { fakeErrors: true, sounds: true, effects: true, volume: 0.8 }
+export const DEFAULT_SETTINGS: CarduitiveSettings = {
+  fakeErrors: true,
+  sounds: true,
+  effects: true,
+  volume: 0.8,
+}
 const STORAGE_KEY = 'carduitive:settings'
 
 function clampVolume(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULTS.volume
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_SETTINGS.volume
   return Math.min(1, Math.max(0, value))
 }
 
 function loadSettings(): CarduitiveSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return DEFAULTS
+    if (!raw) return DEFAULT_SETTINGS
     const parsed = JSON.parse(raw) as Partial<CarduitiveSettings>
-    return { ...DEFAULTS, ...parsed, volume: clampVolume(parsed.volume) }
+    return { ...DEFAULT_SETTINGS, ...parsed, volume: clampVolume(parsed.volume) }
   } catch {
-    return DEFAULTS
+    return DEFAULT_SETTINGS
   }
 }
 
 interface SettingsContextValue {
   settings: CarduitiveSettings
   updateSettings: (patch: Partial<CarduitiveSettings>) => void
+  resetSettings: () => void
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null)
@@ -55,8 +61,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       return next
     })
 
+  const resetSettings = () => setSettings({ ...DEFAULT_SETTINGS })
+
   return (
-    <SettingsContext.Provider value={{ settings, updateSettings }}>
+    <SettingsContext.Provider value={{ settings, updateSettings, resetSettings }}>
       {children}
     </SettingsContext.Provider>
   )

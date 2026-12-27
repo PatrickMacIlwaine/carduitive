@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Settings, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { useSettings, type CarduitiveSettings } from '@/contexts/SettingsContext'
+import { useSettings, DEFAULT_SETTINGS, type CarduitiveSettings } from '@/contexts/SettingsContext'
 
 function Toggle({
   label,
@@ -39,10 +39,15 @@ function Toggle({
 
 export function SettingsMenu() {
   const [open, setOpen] = useState(false)
-  const { settings, updateSettings } = useSettings()
+  const { settings, updateSettings, resetSettings } = useSettings()
   const set = (key: keyof CarduitiveSettings) => (next: boolean) => updateSettings({ [key]: next })
   const setVolume = (next: number) => updateSettings({ volume: Math.min(1, Math.max(0, next / 100)) })
   const volumePercent = Math.round(settings.volume * 100)
+  const isDefault =
+    settings.fakeErrors === DEFAULT_SETTINGS.fakeErrors &&
+    settings.sounds === DEFAULT_SETTINGS.sounds &&
+    settings.effects === DEFAULT_SETTINGS.effects &&
+    settings.volume === DEFAULT_SETTINGS.volume
 
   return (
     <>
@@ -109,6 +114,13 @@ export function SettingsMenu() {
                 value={settings.effects}
                 onChange={set('effects')}
               />
+              {!isDefault && (
+                <div className="pt-4">
+                  <Button type="button" variant="ghost" onClick={resetSettings} className="w-full">
+                    Reset to defaults
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
