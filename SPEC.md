@@ -1129,6 +1129,7 @@ not listed match Classic, and flags a preset omits in
 | Zigzag | `zigzag: true` | Alternate highest, lowest, highest, lowest, starting with the highest. |
 | Median Mindfuck | `median_mode: true` | Play the lower median of all remaining cards (`sorted(cards)[(len(cards) - 1) // 2]`). |
 | Chain Reaction | `chain_gap: 10` | After the first play, play the remaining card nearest to (within 10 of) the last played card; ties break to the lower card. |
+| Snake | `snake: true` | First play: play the smallest remaining card. After that, play the smallest remaining card strictly greater than the last played card, wrapping to the smallest remaining card when none is greater; ignores direction. Mutually exclusive with `chain_gap`. |
 | Golden (golden_card) | `golden_card: true` | Playing the `deck_size` card (100 by default) grants +1 mistake allowance, even if `mistakes_allowed` is 0. |
 
 > **Two presets share the name "Golden".** The first Golden sets
@@ -1171,6 +1172,7 @@ and validates the mode flags it consumes.
 | `chaos` | `bool` | `False` | Required card is a random remaining card (`chaos_target`), re-picked after each successful play. Highest precedence. |
 | `random_direction` | `bool` | `False` | Re-randomize `current_direction` after every successful play (it may stay the same). |
 | `chain_gap` | `int \| None` | `None` | `None`: off. An integer >= 1: after the first play, the required card is the nearest remaining card within this distance of the last played card (ties break to the lower card); otherwise falls through to the next rule. |
+| `snake` | `bool` | `False` | First play requires the smallest remaining card; after the first play, the smallest remaining card strictly greater than the last played card, wrapping to the smallest remaining card when none is greater. Ignores direction. Precedence below `chaos`, above `chain_gap`. Mutually exclusive with `chain_gap`. |
 | `golden_card` | `bool` | `False` | Playing the `deck_size` card grants +1 mistake allowance (at most once per level, since the card is dealt at most once). |
 
 ---
