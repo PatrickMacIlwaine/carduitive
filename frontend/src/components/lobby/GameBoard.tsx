@@ -19,6 +19,7 @@ interface GameBoardProps {
     traps_triggered?: number
     current_direction?: 'ascending' | 'descending'
     next_parity?: 'even' | 'odd'
+    zigzag_next?: 'highest' | 'lowest'
     config?: GameConfig
     player_hands: {
       [playerId: string]: {
@@ -75,11 +76,15 @@ export function GameBoard({
   const displayDirection = gameState.current_direction ?? gameState.config?.direction
   const trapsTriggered = gameState.traps_triggered ?? 0
   const myCards = my_hand?.cards || []
+  const minHandCard = myCards.length > 0 ? Math.min(...myCards) : null
+  const maxHandCard = myCards.length > 0 ? Math.max(...myCards) : null
+  const timerTotal = gameState.config?.timer_seconds ?? null
   const isChaos = gameState.config?.chaos === true
   const ruleDescription = buildRuleDescription({
     config: gameState.config,
     currentDirection: displayDirection,
     nextParity: gameState.next_parity,
+    zigzagNext: gameState.zigzag_next,
   })
   const otherPlayers = players.filter(p => p.id !== currentPlayerId)
 
@@ -218,6 +223,19 @@ export function GameBoard({
             </div>
           )}
         </div>
+        {timerRemaining != null && status === 'playing' && timerTotal != null && timerTotal > 0 && (
+          <div className="mx-auto mt-2 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-muted">
+            <div
+              className={cn(
+                'h-full rounded-full transition-[width] duration-300',
+                timerRemaining <= 5 ? 'bg-red-500' : 'bg-primary',
+              )}
+              style={{
+                width: `${Math.min(100, Math.max(0, (timerRemaining / timerTotal) * 100))}%`,
+              }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Rule Banner: what must be played next. next_expected is only
@@ -225,7 +243,7 @@ export function GameBoard({
           and the player cannot deduce it; in every other mode deducing
           the extreme across all hands is the game. */}
       {status === 'playing' && (
-        <div className="flex-shrink-0 px-4 -mt-1 md:-mt-2">
+        <div className="flex-shrink-0 px-4 -mt-1 md:-mt-2" aria-live="polite">
           <div className="mx-auto flex w-fit max-w-full flex-wrap justify-center items-center gap-2 sm:gap-3 rounded-full border border-border bg-background/85 px-3 py-2 shadow-sm backdrop-blur md:px-4">
             <p role="status" className="text-center text-sm md:text-base font-semibold text-foreground">
               {ruleDescription}
@@ -381,6 +399,14 @@ export function GameBoard({
               const totalCards = myCards.length
               const rotation = (index - (totalCards - 1) / 2) * 6
               const horizontalOffset = (index - (totalCards - 1) / 2) * 15
+              // Rank within my own hand only — never compare against other
+              // players' cards, which are not exposed to this client.
+              const rankHint =
+                card === minHandCard
+                  ? 'Lowest in your hand'
+                  : card === maxHandCard
+                    ? 'Highest in your hand'
+                    : 'Middle card'
 
               return (
                 <motion.button
@@ -438,6 +464,11 @@ export function GameBoard({
                         Play
                       </span>
                     </motion.div>
+                  )}
+                  {isLifted && (
+                    <span className="absolute -top-9 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground shadow-sm">
+                      {rankHint}
+                    </span>
                   )}
                 </motion.button>
               )
