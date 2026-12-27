@@ -11,6 +11,8 @@ interface GameBoardProps {
     level: number
     played_cards: number[]
     next_expected: number
+    mistakes_remaining?: number
+    config?: { direction?: 'ascending' | 'descending' }
     player_hands: {
       [playerId: string]: {
         card_count: number
@@ -80,6 +82,16 @@ export function GameBoard({
           <div className="inline-flex items-center gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-primary/10 text-primary">
             <span className="font-bold text-base md:text-lg">Level {level}</span>
           </div>
+          {gameState.config?.direction === 'descending' && (
+            <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-bold text-sm">
+              Highest next ↓
+            </div>
+          )}
+          {gameState.mistakes_remaining != null && gameState.mistakes_remaining > 0 && (
+            <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-muted/50 border border-muted font-bold text-sm">
+              {gameState.mistakes_remaining} strike{gameState.mistakes_remaining === 1 ? '' : 's'} left
+            </div>
+          )}
           {timerRemaining != null && status === 'playing' && (
             <div className={cn(
               "inline-flex items-center px-2.5 py-1.5 md:px-3 md:py-2 rounded-lg font-mono font-bold text-base md:text-lg tabular-nums border",

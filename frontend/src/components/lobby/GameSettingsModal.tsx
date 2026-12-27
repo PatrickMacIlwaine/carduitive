@@ -1,4 +1,4 @@
-import { X, Settings, Heart, Skull, ArrowUpAZ, Shuffle, Zap, Timer } from 'lucide-react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
@@ -16,19 +16,31 @@ const PRESETS: { label: string; description: string; icon: typeof Heart; config:
     label: 'Classic',
     description: 'Forgiving, sorted, no timer',
     icon: Heart,
-    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null },
+    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0 },
   },
   {
     label: 'Hardcore',
     description: 'Back to Level 1 on failure',
     icon: Skull,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null },
+    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0 },
   },
   {
     label: 'Speed Hardcore',
     description: 'Hardcore + 15s timer per level',
     icon: Zap,
-    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: 15 },
+    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: 15, direction: 'ascending', mistakes_allowed: 0 },
+  },
+  {
+    label: 'Reverse',
+    description: 'Play the highest card, hardcore',
+    icon: ArrowDownZA,
+    config: { failure_mode: 'hardcore', cards_sorted: true, timer_seconds: null, direction: 'descending', mistakes_allowed: 0 },
+  },
+  {
+    label: 'Second Chance',
+    description: 'One wrong play per level, no fail',
+    icon: LifeBuoy,
+    config: { failure_mode: 'forgiving', cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 1 },
   },
 ]
 
@@ -36,7 +48,9 @@ function configMatchesPreset(config: GameConfig, preset: GameConfig): boolean {
   return (
     (config.failure_mode ?? 'forgiving') === (preset.failure_mode ?? 'forgiving') &&
     (config.cards_sorted ?? true) === (preset.cards_sorted ?? true) &&
-    (config.timer_seconds ?? null) === (preset.timer_seconds ?? null)
+    (config.timer_seconds ?? null) === (preset.timer_seconds ?? null) &&
+    (config.direction ?? 'ascending') === (preset.direction ?? 'ascending') &&
+    (config.mistakes_allowed ?? 0) === (preset.mistakes_allowed ?? 0)
   )
 }
 
@@ -69,7 +83,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
           {/* Presets */}
           <div>
             <label className="text-sm font-medium mb-2 block">Game Mode</label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
               {PRESETS.map((preset) => {
                 const Icon = preset.icon
                 const isActive = configMatchesPreset(config, preset.config)
