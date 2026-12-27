@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Wifi, WifiOff, Crown, Users, Copy, Check, Settings, Trophy } from 'lucide-react'
+import { ArrowLeft, Wifi, WifiOff, Crown, Users, Copy, Check, Settings } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useLobby } from '@/hooks/lobby/useLobby'
 import { useClassicGame } from '@/hooks/game/useClassicGame'
@@ -90,7 +90,6 @@ function HostControls({
   onStartGame,
   onOpenSettings,
   gameConfig,
-  allAuthenticated,
 }: {
   isHost: boolean
   playerCount: number
@@ -99,11 +98,8 @@ function HostControls({
   onStartGame: () => void
   onOpenSettings: () => void
   gameConfig: GameConfig
-  allAuthenticated: boolean
 }) {
   const presetName = getPresetName(gameConfig)
-  const isSpeedHardcore = presetName === 'Speed Hardcore'
-  const leaderboardEligible = isSpeedHardcore && playerCount >= 2 && allAuthenticated
   if (!isHost) {
     return (
       <Card>
@@ -141,18 +137,6 @@ function HostControls({
           Game Settings
           <span className="ml-auto text-xs text-muted-foreground">{presetName}</span>
         </Button>
-        {leaderboardEligible && (
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800">
-            <Trophy className="w-4 h-4 text-yellow-500 flex-shrink-0" />
-            <p className="text-xs text-yellow-700 dark:text-yellow-400">Leaderboard eligible</p>
-          </div>
-        )}
-        {isSpeedHardcore && playerCount >= 2 && !allAuthenticated && (
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-muted">
-            <Trophy className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-            <p className="text-xs text-muted-foreground">All players must sign in with Google for leaderboard</p>
-          </div>
-        )}
         <Button
           className="w-full"
           size="lg"
@@ -315,7 +299,6 @@ export function LobbyPage() {
                 onStartGame={startGame}
                 onOpenSettings={() => setShowSettings(true)}
                 gameConfig={lobby.game_config ?? {}}
-                allAuthenticated={lobby.players.every(p => p.is_authenticated)}
               />
             </div>
 

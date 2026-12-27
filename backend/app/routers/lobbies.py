@@ -1,7 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, Request
+from fastapi import APIRouter, HTTPException, Response, Request
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from typing import Optional, List, Dict, Any
 import json
 import asyncio
@@ -12,99 +10,12 @@ from jose import jwt
 from app.lobby_manager import lobby_manager, Lobby
 from app.websocket import lobby_manager_ws
 from app.config import get_settings
-from app.database import get_db
-from app.models import LeaderboardEntry, GameStats
+
 
 logger = logging.getLogger(__name__)
 
 settings = get_settings()
 router = APIRouter(prefix="/api/lobbies", tags=["lobbies"])
-
-
-class _StatsAccumulator:
-    """In-memory counter that flushes to DB periodically."""
-
-    def __init__(self):
-        self.games = 0
-        self.rounds = 0
-
-    def increment(self, games: int = 0, rounds: int = 0):
-        self.games += games
-        self.rounds += rounds
-
-    async def flush(self, db: AsyncSession):
-        if self.games == 0 and self.rounds == 0:
-            return
-        games, rounds = self.games, self.rounds
-        self.games, self.rounds = 0, 0
-        result = await db.execute(select(GameStats).where(GameStats.id == 1))
-        stats = result.scalar_one_or_none()
-        if stats:
-            stats.total_games += games
-            stats.total_rounds += rounds
-        else:
-            stats = GameStats(id=1, total_games=games, total_rounds=rounds)
-            db.add(stats)
-        await db.commit()
-
-
-stats_accumulator = _StatsAccumulator()
-
-
-async def _maybe_save_score(lobby: Lobby, db: AsyncSession) -> Optional[Dict[str, Any]]:
-    """Save score to leaderboard if hardcore mode and all players authenticated."""
-    if not lobby.game:
-        return None
-
-    config = lobby.game.config
-    if config.get("failure_mode") != "hardcore" or config.get("timer_seconds") != 15:
-        return None
-
-    if len(lobby.players) < 2:
-        return None
-
-    if not all(p.is_authenticated for p in lobby.players):
-        return None
-
-    max_level = lobby.game.max_level_reached
-    if max_level < 1:
-        return None
-
-    # Group name = sorted player names
-    group_name = ", ".join(sorted(p.name for p in lobby.players))
-
-    # Settings to store with the score
-    saved_config = {
-        "failure_mode": config.get("failure_mode", "forgiving"),
-        "cards_sorted": config.get("cards_sorted", True),
-        "timer_seconds": config.get("timer_seconds"),
-    }
-
-    result = await db.execute(
-        select(LeaderboardEntry).where(LeaderboardEntry.group_name == group_name)
-    )
-    existing = result.scalar_one_or_none()
-
-    is_new_high = False
-    if existing:
-        if max_level > existing.score:
-            existing.score = max_level
-            existing.game_config = saved_config
-            is_new_high = True
-        existing.games_played += 1
-        await db.commit()
-    else:
-        new_entry = LeaderboardEntry(
-            group_name=group_name,
-            score=max_level,
-            games_played=1,
-            game_config=saved_config
-        )
-        db.add(new_entry)
-        await db.commit()
-        is_new_high = True
-
-    return {"saved": True, "is_new_high": is_new_high, "score": max_level, "group_name": group_name}
 
 
 def get_current_user_from_token(request: Request) -> dict | None:
@@ -574,7 +485,6 @@ async def start_game(
     code: str,
     request: StartGameRequest,
     http_request: Request,
-    db: AsyncSession = Depends(get_db)
 ):
     """Start a game in the lobby (host only) with 3-2-1 countdown."""
     # Get session cookie dynamically
@@ -636,9 +546,6 @@ async def start_game(
     lobby.current_level = 1
     lobby.game_type = request.game_type
 
-    # Track stats: 1 game started, 1 round (first level)
-    stats_accumulator.increment(games=1, rounds=1)
-
     # Add system message
     lobby.add_message("System", "system", "Game started! Level 1", "system")
     
@@ -675,7 +582,6 @@ async def game_action(
     code: str,
     request: GameActionRequest,
     http_request: Request,
-    db: AsyncSession = Depends(get_db)
 ):
     """Perform a game action (play card, pass, etc.)."""
     # Get session cookie dynamically
@@ -714,14 +620,6 @@ async def game_action(
     if "error" in result:
         raise HTTPException(status_code=400, detail=result["error"])
 
-    # Save score to leaderboard on failure (hardcore mode, all authenticated)
-    leaderboard_result = None
-    if result.get("status") == "failed":
-        try:
-            leaderboard_result = await _maybe_save_score(lobby, db)
-        except Exception as e:
-            logger.error(f"Failed to save leaderboard score: {e}")
-
     # Get player-specific state after action (includes private cards for restart/advance)
     player_specific_state = lobby_manager.get_game_state(code, player.id)
     if player_specific_state:
@@ -732,9 +630,6 @@ async def game_action(
 
     # Determine message type based on action
     if request.action in ["advance", "restart"]:
-        # Track round (new level attempt)
-        stats_accumulator.increment(rounds=1)
-
         # For level transitions, tell all clients to fetch new state
         message_type = "level_started"
         broadcast_data = {
@@ -751,7 +646,7 @@ async def game_action(
         message_type = "game_update"
         broadcast_data = {
             "type": message_type,
-            "data": {**(public_state or {}), **({"leaderboard": leaderboard_result} if leaderboard_result else {})}
+            "data": public_state or {}
         }
 
     asyncio.create_task(
@@ -760,9 +655,6 @@ async def game_action(
             code
         )
     )
-
-    if leaderboard_result:
-        result["leaderboard"] = leaderboard_result
 
     return result
 

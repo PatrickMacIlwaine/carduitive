@@ -5,9 +5,7 @@ from app import models  # noqa: F401  (registers tables on Base.metadata)
 
 # Add new ALTER TABLE statements here as the schema evolves.
 # Each must be idempotent (use IF NOT EXISTS / IF EXISTS).
-MIGRATIONS = [
-    "ALTER TABLE leaderboard ADD COLUMN IF NOT EXISTS game_config JSON",
-]
+MIGRATIONS = []
 
 
 async def init():

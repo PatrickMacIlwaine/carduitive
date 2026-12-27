@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Sun, Moon, Trophy, Home, Sparkles, User, LogOut } from 'lucide-react'
+import { Sun, Moon, Home, Sparkles, User, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/hooks/useTheme'
 import { useAuth } from '@/hooks/useAuth'
@@ -19,7 +19,6 @@ export function Navbar() {
 
   const navItems = [
     { path: '/home', label: 'Home', icon: Home },
-    { path: '/leaderboard', label: 'Leaderboard', icon: Trophy },
   ]
 
   const handleNavClick = (path: string) => (e: React.MouseEvent) => {
