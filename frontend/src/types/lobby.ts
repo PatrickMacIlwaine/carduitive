@@ -46,6 +46,9 @@ export interface Lobby {
   you?: CurrentPlayer
   current_level?: number
   game_config?: GameConfig
+  // Standing exception (CLAUDE.md): game state shape varies until a second
+  // game mode exists, so this stays intentionally loose.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   game_state?: any  // Game state when playing
   created_at?: string
   updated_at?: string
@@ -62,6 +65,9 @@ export interface ChatMessage {
 
 export interface WebSocketMessage {
   type: 'player_joined' | 'player_left' | 'lobby_update' | 'chat' | 'connected' | 'connection_update' | 'countdown' | 'game_started' | 'game_update' | 'level_started' | 'config_update' | 'timer_tick' | 'error'
+  // Standing exception (CLAUDE.md): WebSocket payload shape varies by
+  // message type, so this stays intentionally loose.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data?: Lobby | ChatMessage | { messages: ChatMessage[]; connected_players?: string[]; count?: number; game_state?: any; game_type?: string; level?: number; status?: string; action?: string }
   player_name?: string
   message?: string
