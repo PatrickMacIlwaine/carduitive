@@ -7,7 +7,7 @@ export interface CarduitiveSettings {
   sounds: boolean
 }
 
-const DEFAULTS: CarduitiveSettings = { fakeErrors: false, sounds: true }
+const DEFAULTS: CarduitiveSettings = { fakeErrors: true, sounds: true }
 const STORAGE_KEY = 'carduitive:settings'
 
 function loadSettings(): CarduitiveSettings {

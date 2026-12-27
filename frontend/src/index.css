@@ -57,3 +57,72 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Screen-effect overlays (see components/ScreenEffects.tsx).
+   Shake animates transform, flash animates opacity, so both can run
+   on the same element at once. */
+@keyframes shake-hard {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  10% { transform: translate(-12px, 6px) rotate(-0.6deg); }
+  20% { transform: translate(11px, -7px) rotate(0.5deg); }
+  30% { transform: translate(-9px, -5px) rotate(-0.4deg); }
+  40% { transform: translate(8px, 6px) rotate(0.4deg); }
+  50% { transform: translate(-6px, 4px) rotate(-0.3deg); }
+  60% { transform: translate(5px, -4px) rotate(0.25deg); }
+  70% { transform: translate(-3px, 2px) rotate(-0.15deg); }
+  80% { transform: translate(2px, -2px) rotate(0.1deg); }
+  90% { transform: translate(-1px, 1px) rotate(0deg); }
+}
+
+@keyframes flash-red {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes flash-gold {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.animate-shake-hard {
+  animation: shake-hard 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-flash-red {
+  animation: flash-red 0.6s ease-out both;
+}
+
+.animate-flash-gold {
+  animation: flash-gold 0.5s ease-out both;
+}
+
+.screen-effect-fail {
+  animation: shake-hard 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both,
+    flash-red 0.6s ease-out both;
+}
+
+.screen-effect-success {
+  animation: shake-hard 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both,
+    flash-gold 0.5s ease-out both;
+}
+
+.screen-effect-trap {
+  animation: shake-hard 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both,
+    flash-red 0.4s ease-out both;
+}
+
+.screen-effect-flip {
+  animation: flash-gold 0.3s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No shaking for users who ask for reduced motion — keep only the fade. */
+  .screen-effect-fail,
+  .screen-effect-trap,
+  .animate-shake-hard {
+    animation: flash-red 0.3s ease-out both;
+  }
+  .screen-effect-success {
+    animation: flash-gold 0.3s ease-out both;
+  }
+}

@@ -1,7 +1,5 @@
 import { motion } from 'framer-motion'
-import { useEffect } from 'react'
 import { ConfettiBurst } from '@/components/ConfettiBurst'
-import { useSound } from '@/hooks/useSound'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
@@ -127,12 +125,9 @@ export function GameResults({
     }
   }
 
-  const sound = useSound()
-  useEffect(() => {
-    if (isWin) sound.success()
-    else sound.fail()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status])
+  // End-of-level sounds (success / explosion) are played by GameBoard on
+  // the status transition, so they fire exactly once. This overlay only
+  // visualises the result (confetti included).
 
   return (
     <>

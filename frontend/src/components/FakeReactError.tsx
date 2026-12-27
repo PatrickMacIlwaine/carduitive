@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { useSettings } from '@/contexts/SettingsContext'
 
@@ -24,9 +23,25 @@ const ERRORS = [
     title: 'RangeError: Maximum call stack size exceeded',
     frame: 'GameResults.tsx:97  renderTimeline() -> renderTimeline()',
   },
+  {
+    title: 'Hydration failed because the initial UI does not match the server-rendered HTML.',
+    frame: 'App.tsx:42  <LobbyPage /> // server: "waiting", client: "playing"',
+  },
+  {
+    title: "TypeError: Cannot read properties of undefined (reading 'map')",
+    frame: 'GameBoard.tsx:88  {myCards.map((card) => ...)} // myCards is undefined',
+  },
+  {
+    title: 'TypeError: useState is not a function',
+    frame: 'useSound.ts:12  const [ctx, setCtx] = useState(null) // hooks called outside a component',
+  },
+  {
+    title: 'WebSocket closed: code 1006 (abnormal closure) — no close frame received',
+    frame: 'useLobby.ts:301  ws.onclose() // server vanished mid-hand',
+  },
 ]
 
-const COOLDOWN_MS = 4 * 60 * 1000
+const COOLDOWN_MS = 30 * 1000
 const COOLDOWN_KEY = 'carduitive:lastFakeError'
 
 function lastShownMs(): number {
@@ -39,7 +54,6 @@ function lastShownMs(): number {
 
 export function FakeReactErrorOverlay() {
   const { settings } = useSettings()
-  const location = useLocation()
   const [error, setError] = useState<(typeof ERRORS)[number] | null>(null)
   const timerRef = useRef<number | null>(null)
 
@@ -58,17 +72,19 @@ export function FakeReactErrorOverlay() {
       timerRef.current = null
     }
     setError(null)
-    if (!settings.fakeErrors || location.pathname.startsWith('/lobby/')) return
+    if (!settings.fakeErrors) return
     if (Date.now() - lastShownMs() < COOLDOWN_MS) return
 
-    const delay = 25_000 + Math.random() * 35_000 // 25–60s
+    // Fires on every route, including /lobby/ while playing — dismissible
+    // with the X or Esc, so it should not interrupt a hand for long.
+    const delay = 8_000 + Math.random() * 12_000 // 8–20s
     timerRef.current = window.setTimeout(() => {
       setError(ERRORS[Math.floor(Math.random() * ERRORS.length)])
     }, delay)
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current)
     }
-  }, [settings.fakeErrors, location.pathname])
+  }, [settings.fakeErrors])
 
   useEffect(() => {
     if (!error) return
