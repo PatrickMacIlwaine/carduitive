@@ -94,6 +94,9 @@ export function GameBoard({
   const prevTrapsRef = useRef(trapsTriggered)
   const prevDirectionRef = useRef(displayDirection)
   const hasMountedRef = useRef(false)
+  const prevPlayedLengthRef = useRef(played_cards.length)
+  const localPlayRef = useRef(false)
+  const hasMountedPlayedCardsRef = useRef(false)
 
   useEffect(() => {
     if (!hasMountedRef.current) {
@@ -133,6 +136,22 @@ export function GameBoard({
     prevDirectionRef.current = displayDirection
   }, [status, trapsTriggered, displayDirection, triggerScreenEffect, playSuccess, playExplosion, playTrap, playFlip])
 
+  // Opponent plays grow played_cards without a local handlePlayCard call.
+  // Play the same quiet beep handlePlayCard uses, with no screen effect;
+  // local plays are already sounded there and are suppressed via
+  // localPlayRef, which is cleared shortly after each local play.
+  useEffect(() => {
+    if (!hasMountedPlayedCardsRef.current) {
+      hasMountedPlayedCardsRef.current = true
+      prevPlayedLengthRef.current = played_cards.length
+      return
+    }
+    if (played_cards.length > prevPlayedLengthRef.current && !localPlayRef.current) {
+      playSound()
+    }
+    prevPlayedLengthRef.current = played_cards.length
+  }, [played_cards.length, playSound])
+
   const lastPlayedCard = played_cards.length > 0
     ? played_cards[played_cards.length - 1]
     : null
@@ -142,6 +161,10 @@ export function GameBoard({
 
   const handlePlayCard = useCallback((card: number) => {
     if (status === 'playing') {
+      localPlayRef.current = true
+      window.setTimeout(() => {
+        localPlayRef.current = false
+      }, 150)
       playSound()
       if (gameState.config?.chaos) {
         playChaos()
