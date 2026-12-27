@@ -10,6 +10,7 @@ from jose import jwt
 from app.lobby_manager import lobby_manager, Lobby
 from app.websocket import lobby_manager_ws
 from app.config import get_settings
+from app.config_validation import validate_config
 
 
 logger = logging.getLogger(__name__)
@@ -71,13 +72,6 @@ class StartGameRequest(BaseModel):
 
 class UpdateConfigRequest(BaseModel):
     config: Dict[str, Any]
-
-
-VALID_CONFIG_VALUES: Dict[str, list] = {
-    "failure_mode": ["forgiving", "hardcore"],
-    "cards_sorted": [True, False],
-    "timer_seconds": [None, 5, 10, 15],
-}
 
 
 class GameActionRequest(BaseModel):
@@ -453,12 +447,10 @@ async def update_config(
         raise HTTPException(status_code=400, detail="Cannot change settings while game is in progress")
 
     # Validate config values
-    for key, value in request.config.items():
-        if key in VALID_CONFIG_VALUES and value not in VALID_CONFIG_VALUES[key]:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid value for {key}: {value}. Must be one of {VALID_CONFIG_VALUES[key]}"
-            )
+    try:
+        validate_config(request.config)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     # Merge into lobby config
     lobby.game_config.update(request.config)
@@ -502,7 +494,13 @@ async def start_game(
     player = lobby.get_player_by_session(lobby_session)
     if not player or not player.is_host:
         raise HTTPException(status_code=403, detail="Only host can start game")
-    
+
+    # Validate config before the countdown / starting the game
+    try:
+        validate_config(request.config)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
     # Start countdown before actual game start
     lobby.status = "starting"
     
