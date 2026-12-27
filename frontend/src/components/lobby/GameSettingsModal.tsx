@@ -1,4 +1,4 @@
-import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass } from 'lucide-react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
@@ -90,6 +90,18 @@ const PRESETS: { label: string; description: string; icon: typeof Heart; config:
     icon: Compass,
     config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: true },
   },
+  {
+    label: 'Zigzag',
+    description: 'Highest, lowest, highest, lowest',
+    icon: ArrowDownUp,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: true, median_mode: false },
+  },
+  {
+    label: 'Median Mindfuck',
+    description: 'Play the middle card of everything left',
+    icon: Crosshair,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: true },
+  },
 ]
 
 function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failure_mode'>): boolean {
@@ -103,7 +115,9 @@ function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failu
     (config.traps_per_level ?? 0) === (preset.traps_per_level ?? 0) &&
     (config.filter_mode ?? 'all') === (preset.filter_mode ?? 'all') &&
     (config.chaos ?? false) === (preset.chaos ?? false) &&
-    (config.random_direction ?? false) === (preset.random_direction ?? false)
+    (config.random_direction ?? false) === (preset.random_direction ?? false) &&
+    (config.zigzag ?? false) === (preset.zigzag ?? false) &&
+    (config.median_mode ?? false) === (preset.median_mode ?? false)
   )
 }
 
