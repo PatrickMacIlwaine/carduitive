@@ -123,6 +123,10 @@ export function GameResults({
 }: GameResultsProps) {
   const { status, level, player_hands, my_hand, progression } = gameState
   const isWin = status === 'success'
+  const availableActions = progression?.available_actions ?? []
+  const canAdvance = availableActions.includes('advance')
+  const canRestart = availableActions.includes('restart')
+  const isDeckConquered = isWin && canRestart && !canAdvance
 
   // Record the result exactly once per (level, status). This component only
   // renders on 'success'/'failed' (see GameBoard), so every render here is a
@@ -185,6 +189,11 @@ export function GameResults({
             animate={{ scale: 1 }}
             transition={{ type: "spring", bounce: 0.5 }}
           >
+            {isDeckConquered && (
+              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-2 text-amber-500">
+                🏆 Deck Conquered!
+              </h2>
+            )}
             <CardTitle className={cn(
               "text-4xl md:text-5xl font-extrabold tracking-tight mb-2",
               isWin ? "text-green-500" : isTimeout ? "text-amber-500" : "text-red-500"
@@ -198,6 +207,20 @@ export function GameResults({
         </CardHeader>
 
         <CardContent className="space-y-5">
+          {/* Deck conquered message */}
+          {isDeckConquered && progression?.message && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900 p-4 text-center"
+              role="status"
+            >
+              <p className="text-base md:text-lg font-semibold text-green-700 dark:text-green-400">
+                {progression.message}
+              </p>
+            </motion.div>
+          )}
+
           {/* Timeout message */}
           {!isWin && isTimeout && (
             <motion.div
@@ -303,7 +326,7 @@ export function GameResults({
 
           {/* Actions */}
           <div className="flex justify-center gap-4 pt-4 border-t">
-            {isWin ? (
+            {canAdvance && (
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
@@ -312,16 +335,19 @@ export function GameResults({
               >
                 Advance to Level {level + 1}
               </motion.button>
-            ) : (
+            )}
+            {canRestart && (
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={onRestart}
                 className="inline-flex min-h-12 items-center justify-center px-8 py-3 bg-red-500 hover:bg-red-600 text-white rounded-lg text-base font-semibold shadow-lg"
               >
-                {restartLevel === level
-                  ? `Try Level ${level} Again`
-                  : `Back to Level ${restartLevel}`}
+                {isDeckConquered
+                  ? 'Play Again'
+                  : restartLevel === level
+                    ? `Try Level ${level} Again`
+                    : `Back to Level ${restartLevel}`}
               </motion.button>
             )}
           </div>
