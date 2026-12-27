@@ -533,7 +533,11 @@ export function GameBoard({
           Your Hand
         </h3>
         
-        {status === 'playing' ? (
+        {status === 'playing' && myCards.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-base font-medium text-muted-foreground">All your cards are played — waiting on the others…</p>
+          </div>
+        ) : status === 'playing' ? (
           <div className="flex justify-center items-end" style={{ perspective: '1000px' }}>
             {myCards.map((card, index) => {
               const isHovered = hoveredCard === card
