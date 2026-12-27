@@ -189,7 +189,7 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
   if (!isOpen) return null
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Game Settings" className="fixed inset-0 z-50 flex items-center justify-center">
+    <div role="dialog" aria-modal="true" aria-label="Game Settings" className="fixed inset-0 z-[110] flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <Card className="relative z-10 w-full max-w-md mx-4 max-h-[90vh] overflow-auto">
         <CardHeader>
