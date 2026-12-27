@@ -191,6 +191,8 @@ export function LobbyPage() {
     loading,
     error,
     wsConnected,
+    isReconnecting,
+    reconnectAttempt,
     messages,
     countdown,
     isStarting,
@@ -239,6 +241,17 @@ export function LobbyPage() {
   
   return (
     <div className="max-w-6xl mx-auto space-y-6">
+      {isReconnecting && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-800 text-sm"
+        >
+          <WifiOff className="w-4 h-4 shrink-0" />
+          <span>Reconnecting… (attempt {reconnectAttempt})</span>
+        </div>
+      )}
+
       {/* Countdown Overlay */}
       <CountdownOverlay 
         count={countdown} 
