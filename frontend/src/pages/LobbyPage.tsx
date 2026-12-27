@@ -321,7 +321,7 @@ export function LobbyPage() {
       
       {/* Header - Different for lobby vs game */}
       {!isPlaying && (
-        <div className="flex justify-between items-start">
+        <div className="flex flex-wrap justify-between items-start gap-2">
           <Link to="/home">
             <Button variant="ghost" className="pl-0">
               <ArrowLeft className="mr-2 w-4 h-4" />
@@ -336,7 +336,8 @@ export function LobbyPage() {
 
       {isPlaying ? (
         /* Game Mode - With Overlay Chat */
-        <div className="relative">
+        <div className="relative flex min-h-0 flex-col">
+          <div className="min-h-[32rem] min-w-0 md:min-h-0">
           <GameBoard
             gameState={lobby.game_state}
             currentPlayerId={lobby.you?.id || ''}
@@ -351,6 +352,7 @@ export function LobbyPage() {
             onRestart={restartLevel}
             timerRemaining={timerRemaining}
           />
+          </div>
           
           <LobbyChat
             mode="overlay"
@@ -372,9 +374,9 @@ export function LobbyPage() {
           />
 
           {/* Main Content */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid min-h-0 min-w-0 grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left Column - Player List */}
-            <div className="lg:col-span-1 space-y-6">
+            <div className="min-h-0 min-w-0 lg:col-span-1 space-y-6">
               <PlayerList
                 players={lobby.players}
                 currentPlayer={lobby.you}
@@ -394,7 +396,7 @@ export function LobbyPage() {
             </div>
 
             {/* Right Column - Chat */}
-            <div className="lg:col-span-2">
+            <div className="min-h-0 min-w-0 lg:col-span-2">
               <LobbyChat
                 messages={messages}
                 onSendMessage={sendChatMessage}
