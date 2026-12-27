@@ -79,6 +79,26 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
     }
   }, [lobbyCode])
 
+  // Refresh lobby state when the tab regains focus, in case
+  // WebSocket messages were missed or delayed while hidden.
+  useEffect(() => {
+    let mounted = true
+
+    const handleVisibilityChange = () => {
+      if (!mounted || !lobbyCode || document.visibilityState !== 'visible') {
+        return
+      }
+      void fetchLobby()
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      mounted = false
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [fetchLobby, lobbyCode])
+
   // Connect to WebSocket
   const connectWebSocket = useCallback(() => {
     shouldReconnectRef.current = true
