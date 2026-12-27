@@ -1,8 +1,10 @@
+import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { ConfettiBurst } from '@/components/ConfettiBurst'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { playerColor } from '@/lib/playerColor'
+import { recordResult } from '@/lib/stats'
 
 interface PlayHistoryEntry {
   player_id: string
@@ -121,6 +123,18 @@ export function GameResults({
 }: GameResultsProps) {
   const { status, level, player_hands, my_hand, progression } = gameState
   const isWin = status === 'success'
+
+  // Record the result exactly once per (level, status). This component only
+  // renders on 'success'/'failed' (see GameBoard), so every render here is a
+  // level that ended. The ref key resets itself when a new level/status
+  // arrives, and dies with the component on unmount.
+  const recordedResultKeyRef = useRef<string | null>(null)
+  useEffect(() => {
+    const key = `${level}-${status}`
+    if (recordedResultKeyRef.current === key) return
+    recordedResultKeyRef.current = key
+    recordResult({ level, won: status === 'success' })
+  }, [level, status])
   const isTimeout = progression?.is_timeout ?? false
   const failure = progression?.failure
   const playHistory = progression?.play_history ?? []

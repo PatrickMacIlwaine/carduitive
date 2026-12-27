@@ -4,6 +4,7 @@ import { Users, Zap, Plus, ArrowRight } from 'lucide-react'
 import { LobbyCodeInput, loadRecentCodes, recordRecentCode } from '@/components/lobby/LobbyCodeInput'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { readStats, type PlayerStats } from '@/lib/stats'
 
 function generateLobbyCode(): string {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -17,6 +18,7 @@ function generateLobbyCode(): string {
 export function HomePage() {
   const navigate = useNavigate()
   const [recentCodes, setRecentCodes] = useState<string[]>(() => loadRecentCodes())
+  const [stats] = useState<PlayerStats>(() => readStats())
 
   const handleNewGame = () => {
     const code = generateLobbyCode()
@@ -60,6 +62,12 @@ export function HomePage() {
           <LobbyCodeInput />
         </div>
       </div>
+
+      {stats.gamesPlayed > 0 && (
+        <p className="text-sm text-muted-foreground" aria-label="Your stats">
+          Best level: {stats.bestLevel} • Levels completed: {stats.levelsCompleted} • Games played: {stats.gamesPlayed}
+        </p>
+      )}
 
       {recentCodes.length > 0 && (
         <div className="space-y-2">
