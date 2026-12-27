@@ -39,6 +39,9 @@ class ClassicCarduitive(Game):
         "strict_order": True,
         "direction": "ascending",  # "ascending" (play lowest) or "descending" (play highest)
         "mistakes_allowed": 0,  # wrong plays tolerated before the level fails
+        "flip_every": None,  # None = off, int >= 1 = flip direction every N successful plays
+        "parity_mode": False,  # alternate even/odd required cards, starting with even
+        "traps_per_level": 0,  # hidden trap cards that flip direction when played
     }
     
     def __init__(self, lobby_code: str, players: List[Any]):
@@ -59,11 +62,40 @@ class ClassicCarduitive(Game):
         self.disconnected_players: Set[str] = set()
         self.mistakes_remaining: int = 0
 
+        # Crazy-mode state (reset in start_game)
+        self.current_direction: str = "ascending"
+        self.flip_counter: int = 0
+        self.next_parity: str = "even"
+        self.traps: Set[int] = set()
+        self.traps_triggered: int = 0
+
     def _extreme(self, cards: List[int]) -> Optional[int]:
         """The card that must be played next: lowest ascending, highest descending."""
         if not cards:
             return None
-        return max(cards) if self.config.get("direction") == "descending" else min(cards)
+        return max(cards) if self.current_direction == "descending" else min(cards)
+
+    def _flip_direction(self) -> None:
+        self.current_direction = (
+            "descending" if self.current_direction == "ascending" else "ascending"
+        )
+
+    def _required_card(self, cards: List[int]) -> Optional[int]:
+        """The card that must be played next, respecting parity_mode.
+
+        With parity_mode on, the extreme is taken among remaining cards of
+        the required parity only; if none remain with that parity, fall back
+        to the extreme among all remaining cards.
+        """
+        if not cards:
+            return None
+        if self.config.get("parity_mode"):
+            parity_cards = [
+                c for c in cards if (c % 2 == 0) == (self.next_parity == "even")
+            ]
+            if parity_cards:
+                return self._extreme(parity_cards)
+        return self._extreme(cards)
         
     def handle_player_disconnect(self, player_id: str):
         """Mark player as disconnected"""
@@ -103,6 +135,15 @@ class ClassicCarduitive(Game):
             raise ValueError(f"Invalid direction: {self.config.get('direction')!r}")
         if not isinstance(self.config.get("mistakes_allowed"), int) or self.config["mistakes_allowed"] < 0:
             raise ValueError("mistakes_allowed must be a non-negative integer")
+        flip_every = self.config.get("flip_every")
+        if flip_every is not None and (
+            isinstance(flip_every, bool)
+            or not isinstance(flip_every, int)
+            or flip_every < 1
+        ):
+            raise ValueError("flip_every must be None or a positive integer")
+        if not isinstance(self.config.get("parity_mode"), bool):
+            raise ValueError("parity_mode must be a boolean")
         self.mistakes_remaining = self.config["mistakes_allowed"]
 
         # Reset state for new game/level
@@ -110,6 +151,11 @@ class ClassicCarduitive(Game):
         self.current_player_index = 0
         self.attempts += 1
         self.game_start_time = datetime.now()
+        self.current_direction = self.config["direction"]
+        self.flip_counter = 0
+        self.next_parity = "even"
+        self.traps = set()
+        self.traps_triggered = 0
         
         # Calculate how many cards each player gets this level
         cards_per_player = (
@@ -126,7 +172,17 @@ class ClassicCarduitive(Game):
                 f"Not enough cards in deck. Need {total_cards_needed}, "
                 f"have {deck_size}"
             )
-        
+
+        traps_per_level = self.config.get("traps_per_level", 0)
+        if (
+            isinstance(traps_per_level, bool)
+            or not isinstance(traps_per_level, int)
+            or not 0 <= traps_per_level <= total_cards_needed
+        ):
+            raise ValueError(
+                "traps_per_level must be an integer between 0 and the total cards dealt"
+            )
+
         # Create a full deck of 1-100 and deal randomly from it
         # Game is winnable because any card can be played first (ascending order only)
         full_deck = list(range(1, deck_size + 1))
@@ -144,6 +200,13 @@ class ClassicCarduitive(Game):
             if self.config.get("cards_sorted", True):
                 hand.cards.sort(reverse=self.config.get("direction") == "descending")
             self.player_hands[player.id] = hand
+
+        # Pick hidden trap cards among the dealt cards (never exposed until played)
+        if traps_per_level > 0:
+            dealt_cards = [
+                card for hand in self.player_hands.values() for card in hand.cards
+            ]
+            self.traps = set(random.sample(dealt_cards, traps_per_level))
 
         # Store remaining deck for future levels
         self.deck = full_deck[card_index:]
@@ -250,7 +313,7 @@ class ClassicCarduitive(Game):
         if not all_remaining_cards:
             return {"error": "No cards remaining"}
 
-        min_card = self._extreme(all_remaining_cards)
+        min_card = self._required_card(all_remaining_cards)
 
         if card != min_card:
             if self.mistakes_remaining > 0:
@@ -280,7 +343,29 @@ class ClassicCarduitive(Game):
             "card": card,
             "cards_remaining": hand.card_count
         })
-        
+
+        # Successful play only: traps, parity and flip_every state advance here.
+        # Trap card: flip direction for the rest of the level.
+        if card in self.traps:
+            self.traps.discard(card)
+            self.traps_triggered += 1
+            self._flip_direction()
+            self.log_action("trap", player_id, {
+                "card": card,
+                "level": self.level,
+                "direction": self.current_direction,
+            })
+
+        if self.config.get("parity_mode"):
+            self.next_parity = "odd" if self.next_parity == "even" else "even"
+
+        flip_every = self.config.get("flip_every")
+        if flip_every is not None:
+            self.flip_counter += 1
+            if self.flip_counter >= flip_every:
+                self.flip_counter = 0
+                self._flip_direction()
+
         # Check if level complete (wait for disconnected players to return)
         total_cards_remaining = sum(
             h.card_count for h in self.player_hands.values()
@@ -330,8 +415,8 @@ class ClassicCarduitive(Game):
         for h in self.player_hands.values():
             all_remaining.extend(h.cards)
 
-        min_remaining = self._extreme(all_remaining)
-        
+        min_remaining = self._required_card(all_remaining)
+
         state = {
             "game_type": self.get_game_type(),
             "status": self.status.value,
@@ -342,6 +427,8 @@ class ClassicCarduitive(Game):
             "attempts": self.attempts,
             "mistakes_remaining": self.mistakes_remaining,
             "max_level_reached": self.max_level_reached,
+            "current_direction": self.current_direction,
+            "traps_triggered": self.traps_triggered,
             "player_hands": {
                 player_id: {
                     "card_count": hand.card_count,
@@ -352,7 +439,10 @@ class ClassicCarduitive(Game):
             "current_player_index": self.current_player_index,
             "config": self.config,
         }
-        
+
+        if self.config.get("parity_mode"):
+            state["next_parity"] = self.next_parity
+
         # Add progression controls when game is not playing
         if self.status in (GameStatus.SUCCESS, GameStatus.FAILED):
             player_name_map = {p.id: p.name for p in self.players}
