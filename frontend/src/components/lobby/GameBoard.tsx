@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { HelpCircle, Wifi, WifiOff, Crown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { GameResults } from './GameResults'
 import { useSound } from '@/hooks/useSound'
+import { useScreenEffects } from '@/components/ScreenEffects'
 
 interface GameBoardProps {
   gameState: {
@@ -13,6 +14,7 @@ interface GameBoardProps {
     played_cards: number[]
     next_expected: number
     mistakes_remaining?: number
+    traps_triggered?: number
     current_direction?: 'ascending' | 'descending'
     config?: { direction?: 'ascending' | 'descending' }
     player_hands: {
@@ -54,6 +56,8 @@ export function GameBoard({
 }: GameBoardProps) {
   const [hoveredCard, setHoveredCard] = useState<number | null>(null)
   const sound = useSound()
+  const { trigger: triggerScreenEffect, render: renderScreenEffect } = useScreenEffects()
+  const { play: playSound, success: playSuccess, explosion: playExplosion, trap: playTrap, flip: playFlip } = sound
 
   const {
     level,
@@ -65,8 +69,54 @@ export function GameBoard({
   } = gameState
 
   const displayDirection = gameState.current_direction ?? gameState.config?.direction
+  const trapsTriggered = gameState.traps_triggered ?? 0
   const myCards = my_hand?.cards || []
   const otherPlayers = players.filter(p => p.id !== currentPlayerId)
+
+  // Fire screen/sound effects only on transitions, never on first render
+  // (e.g. rejoining a level that is already failed).
+  const prevStatusRef = useRef(status)
+  const prevTrapsRef = useRef(trapsTriggered)
+  const prevDirectionRef = useRef(displayDirection)
+  const hasMountedRef = useRef(false)
+
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true
+      prevStatusRef.current = status
+      prevTrapsRef.current = trapsTriggered
+      prevDirectionRef.current = displayDirection
+      return
+    }
+
+    if (status !== prevStatusRef.current) {
+      if (status === 'failed') {
+        triggerScreenEffect('fail')
+        playExplosion()
+      } else if (status === 'success') {
+        triggerScreenEffect('success')
+        playSuccess()
+      }
+      prevStatusRef.current = status
+    }
+
+    if (trapsTriggered > prevTrapsRef.current) {
+      triggerScreenEffect('trap')
+      playTrap()
+    }
+    prevTrapsRef.current = trapsTriggered
+
+    if (
+      status === 'playing' &&
+      displayDirection !== undefined &&
+      prevDirectionRef.current !== undefined &&
+      displayDirection !== prevDirectionRef.current
+    ) {
+      triggerScreenEffect('flip')
+      playFlip()
+    }
+    prevDirectionRef.current = displayDirection
+  }, [status, trapsTriggered, displayDirection, triggerScreenEffect, playSuccess, playExplosion, playTrap, playFlip])
 
   const lastPlayedCard = played_cards.length > 0 
     ? played_cards[played_cards.length - 1] 
@@ -74,13 +124,14 @@ export function GameBoard({
 
   const handlePlayCard = (card: number) => {
     if (status === 'playing') {
-      sound.play()
+      playSound()
       onPlayCard(card)
     }
   }
 
   return (
     <div className="w-full h-full flex flex-col relative">
+      {renderScreenEffect()}
       {/* Top: Level Info */}
       <div className="flex-shrink-0 py-2 md:py-4 px-4">
         <div className="mx-auto flex w-fit max-w-full flex-wrap justify-center items-center gap-2 sm:gap-3 rounded-full border border-border bg-background/85 px-3 py-2 shadow-sm backdrop-blur md:px-4">
