@@ -69,6 +69,11 @@ def test_golden_card_valid(value):
     assert_valid({"golden_card": value})
 
 
+@pytest.mark.parametrize("value", [True, False])
+def test_snake_valid(value):
+    assert_valid({"snake": value})
+
+
 @pytest.mark.parametrize("key", ["parity_mode", "chaos", "random_direction"])
 @pytest.mark.parametrize("value", [True, False])
 def test_strict_bools_valid(key, value):
@@ -139,6 +144,23 @@ def test_chain_gap_invalid(value):
 @pytest.mark.parametrize("value", [1, 0, "yes", "no", None, 1.0])
 def test_golden_card_invalid(value):
     assert_invalid({"golden_card": value}, "golden_card")
+
+
+@pytest.mark.parametrize("value", [1, 0, "yes", "no", None, 1.0])
+def test_snake_invalid(value):
+    assert_invalid({"snake": value}, "snake")
+
+
+def test_snake_with_chain_gap_invalid():
+    assert_invalid({"snake": True, "chain_gap": 5}, "snake")
+
+
+def test_snake_false_with_chain_gap_valid():
+    assert_valid({"snake": False, "chain_gap": 5})
+
+
+def test_snake_with_chain_gap_none_valid():
+    assert_valid({"snake": True, "chain_gap": None})
 
 
 @pytest.mark.parametrize("value", ["yes", 1, 0, None, "true"])
