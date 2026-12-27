@@ -7,17 +7,24 @@ export interface CarduitiveSettings {
   sounds: boolean
   /** Screen shake / flash overlays fired by useScreenEffects. */
   effects: boolean
+  /** Sound effect volume, 0 (muted) to 1 (full). */
+  volume: number
 }
 
-const DEFAULTS: CarduitiveSettings = { fakeErrors: true, sounds: true, effects: true }
+const DEFAULTS: CarduitiveSettings = { fakeErrors: true, sounds: true, effects: true, volume: 0.8 }
 const STORAGE_KEY = 'carduitive:settings'
+
+function clampVolume(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULTS.volume
+  return Math.min(1, Math.max(0, value))
+}
 
 function loadSettings(): CarduitiveSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return DEFAULTS
     const parsed = JSON.parse(raw) as Partial<CarduitiveSettings>
-    return { ...DEFAULTS, ...parsed }
+    return { ...DEFAULTS, ...parsed, volume: clampVolume(parsed.volume) }
   } catch {
     return DEFAULTS
   }
@@ -42,7 +49,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [settings])
 
   const updateSettings = (patch: Partial<CarduitiveSettings>) =>
-    setSettings((prev) => ({ ...prev, ...patch }))
+    setSettings((prev) => {
+      const next = { ...prev, ...patch }
+      if ('volume' in patch) next.volume = clampVolume(next.volume)
+      return next
+    })
 
   return (
     <SettingsContext.Provider value={{ settings, updateSettings }}>

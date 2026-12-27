@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Users, Zap, Plus, ArrowRight } from 'lucide-react'
-import { LobbyCodeInput } from '@/components/lobby/LobbyCodeInput'
+import { LobbyCodeInput, loadRecentCodes, recordRecentCode } from '@/components/lobby/LobbyCodeInput'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 
@@ -15,9 +16,17 @@ function generateLobbyCode(): string {
 
 export function HomePage() {
   const navigate = useNavigate()
+  const [recentCodes, setRecentCodes] = useState<string[]>(() => loadRecentCodes())
 
   const handleNewGame = () => {
-    navigate(`/lobby/${generateLobbyCode()}`)
+    const code = generateLobbyCode()
+    setRecentCodes(recordRecentCode(code))
+    navigate(`/lobby/${code}`)
+  }
+
+  const handleRecentCode = (code: string) => {
+    setRecentCodes(recordRecentCode(code))
+    navigate(`/lobby/${code}`)
   }
 
   return (
@@ -51,6 +60,24 @@ export function HomePage() {
           <LobbyCodeInput />
         </div>
       </div>
+
+      {recentCodes.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="text-sm font-medium text-muted-foreground">Recent lobbies</h2>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Recent lobbies">
+            {recentCodes.map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => handleRecentCode(code)}
+                className="rounded-full border px-3 py-1 font-mono text-sm tracking-widest hover:bg-accent"
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* How it feels, in one quiet strip */}
       <div className="flex flex-wrap gap-x-8 gap-y-3 pt-2 text-sm text-muted-foreground">

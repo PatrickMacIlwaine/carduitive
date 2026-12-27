@@ -7,6 +7,48 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { API_URL } from '@/contexts/AuthContext'
 
+export const RECENT_CODES_STORAGE_KEY = 'carduitive:recentCodes'
+export const MAX_RECENT_CODES = 4
+
+const LOBBY_CODE_REGEX = /^[A-Z]{5}$/
+
+export function loadRecentCodes(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_CODES_STORAGE_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    const seen = new Set<string>()
+    const codes: string[] = []
+    for (const entry of parsed) {
+      if (typeof entry !== 'string') continue
+      const code = entry.toUpperCase()
+      if (!LOBBY_CODE_REGEX.test(code) || seen.has(code)) continue
+      seen.add(code)
+      codes.push(code)
+      if (codes.length >= MAX_RECENT_CODES) break
+    }
+    return codes
+  } catch {
+    return []
+  }
+}
+
+export function recordRecentCode(code: string): string[] {
+  const normalized = code.trim().toUpperCase()
+  if (!LOBBY_CODE_REGEX.test(normalized)) return loadRecentCodes()
+  const next = [normalized, ...loadRecentCodes().filter((existing) => existing !== normalized)].slice(
+    0,
+    MAX_RECENT_CODES,
+  )
+  try {
+    localStorage.setItem(RECENT_CODES_STORAGE_KEY, JSON.stringify(next))
+  } catch {
+    // Storage full/blocked — recent codes just won't persist.
+  }
+  return next
+}
+
 export function LobbyCodeInput() {
   const [lobbyCode, setLobbyCode] = useState('')
   const [error, setError] = useState('')
@@ -57,6 +99,7 @@ export function LobbyCodeInput() {
       }
 
       // Lobby exists, navigate to it
+      recordRecentCode(lobbyCode)
       navigate(`/lobby/${lobbyCode}`)
     } catch (err) {
       setError('Network error. Please try again.')
