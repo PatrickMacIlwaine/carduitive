@@ -65,13 +65,13 @@ export function SettingsMenu() {
             <CardContent className="divide-y">
               <Toggle
                 label="Fake React errors"
-                description="Easter egg: a pretend runtime error may pop up at random. Close it with the X to keep playing."
+                description="Random fake React error popups"
                 value={settings.fakeErrors}
                 onChange={set('fakeErrors')}
               />
               <Toggle
                 label="Sound effects"
-                description="Play little beeps for card plays and level results."
+                description="Sound effects"
                 value={settings.sounds}
                 onChange={set('sounds')}
               />

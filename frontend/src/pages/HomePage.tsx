@@ -23,9 +23,9 @@ export function HomePage() {
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       {/* Entry point — sign-in lives in the navbar only */}
-      <div className="space-y-3">
-        <h1 className="text-4xl md:text-5xl font-bold tracking-tight">Carduitive</h1>
-        <p className="text-lg text-muted-foreground max-w-lg">
+      <div className="space-y-4">
+        <h1 className="text-5xl md:text-6xl font-bold tracking-tight">Carduitive</h1>
+        <p className="text-xl text-muted-foreground max-w-lg">
           Play the lowest card, together. Start a lobby or jump into one with a code.
         </p>
       </div>
@@ -38,10 +38,10 @@ export function HomePage() {
               <Plus className="w-6 h-6 text-primary" />
             </div>
             <div>
-              <h2 className="font-semibold text-lg">New game</h2>
+              <h2 className="font-semibold text-xl">New game</h2>
               <p className="text-sm text-muted-foreground">Create a lobby and invite friends.</p>
             </div>
-            <Button className="w-full" size="lg">
+            <Button className="w-full min-h-12 px-8 py-3 text-base" size="lg">
               Create lobby <ArrowRight className="ml-2 w-4 h-4" />
             </Button>
           </CardContent>
