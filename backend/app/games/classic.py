@@ -42,6 +42,9 @@ class ClassicCarduitive(Game):
         "flip_every": None,  # None = off, int >= 1 = flip direction every N successful plays
         "parity_mode": False,  # alternate even/odd required cards, starting with even
         "traps_per_level": 0,  # hidden trap cards that flip direction when played
+        "filter_mode": "all",  # "all" | "odd" | "even" | "prime" | "fibonacci"
+        "chaos": False,  # required card is a random remaining card (chaos_target)
+        "random_direction": False,  # re-randomize direction after every successful play
     }
     
     def __init__(self, lobby_code: str, players: List[Any]):
@@ -68,6 +71,10 @@ class ClassicCarduitive(Game):
         self.next_parity: str = "even"
         self.traps: Set[int] = set()
         self.traps_triggered: int = 0
+        self.chaos_target: Optional[int] = None
+        self._prime_set: Set[int] = set()
+        self._fibonacci_set: Set[int] = set()
+        self._filter_sets_deck_size: Optional[int] = None
 
     def _extreme(self, cards: List[int]) -> Optional[int]:
         """The card that must be played next: lowest ascending, highest descending."""
@@ -80,21 +87,79 @@ class ClassicCarduitive(Game):
             "descending" if self.current_direction == "ascending" else "ascending"
         )
 
-    def _required_card(self, cards: List[int]) -> Optional[int]:
-        """The card that must be played next, respecting parity_mode.
+    @staticmethod
+    def _primes_up_to(limit: int) -> Set[int]:
+        if limit < 2:
+            return set()
+        is_prime = [True] * (limit + 1)
+        is_prime[0] = is_prime[1] = False
+        for p in range(2, int(limit ** 0.5) + 1):
+            if is_prime[p]:
+                for multiple in range(p * p, limit + 1, p):
+                    is_prime[multiple] = False
+        return {n for n, prime in enumerate(is_prime) if prime}
 
-        With parity_mode on, the extreme is taken among remaining cards of
-        the required parity only; if none remain with that parity, fall back
-        to the extreme among all remaining cards.
+    @staticmethod
+    def _fibonacci_up_to(limit: int) -> Set[int]:
+        result: Set[int] = set()
+        a, b = 1, 1
+        while a <= limit:
+            result.add(a)
+            a, b = b, a + b
+        return result
+
+    def _ensure_filter_sets(self) -> None:
+        """Precompute prime/fibonacci sets for 1..deck_size (cached per size)."""
+        deck_size = self.config.get("deck_size", 100)
+        if self._filter_sets_deck_size != deck_size:
+            self._prime_set = self._primes_up_to(deck_size)
+            self._fibonacci_set = self._fibonacci_up_to(deck_size)
+            self._filter_sets_deck_size = deck_size
+
+    def _passes_filter(self, card: int) -> bool:
+        mode = self.config.get("filter_mode", "all")
+        if mode == "odd":
+            return card % 2 == 1
+        if mode == "even":
+            return card % 2 == 0
+        if mode == "prime":
+            self._ensure_filter_sets()
+            return card in self._prime_set
+        if mode == "fibonacci":
+            self._ensure_filter_sets()
+            return card in self._fibonacci_set
+        return True  # "all"
+
+    def _pick_chaos_target(self, cards: List[int]) -> None:
+        self.chaos_target = random.choice(cards) if cards else None
+
+    def _required_card(self, cards: List[int]) -> Optional[int]:
+        """The card that must be played next.
+
+        Precedence: chaos > parity_mode > filter_mode > plain extreme.
+        parity_mode takes precedence over filter_mode when both are set;
+        filter_mode is only consulted when parity_mode is off. For both
+        parity_mode and filter_mode, if no remaining card matches, fall
+        back to the extreme among all remaining cards.
         """
         if not cards:
             return None
+        if self.config.get("chaos"):
+            # Keep the target valid even if hands were changed externally:
+            # re-pick only when the current target is no longer remaining.
+            if self.chaos_target not in cards:
+                self._pick_chaos_target(cards)
+            return self.chaos_target
         if self.config.get("parity_mode"):
             parity_cards = [
                 c for c in cards if (c % 2 == 0) == (self.next_parity == "even")
             ]
             if parity_cards:
                 return self._extreme(parity_cards)
+        elif self.config.get("filter_mode", "all") != "all":
+            filtered_cards = [c for c in cards if self._passes_filter(c)]
+            if filtered_cards:
+                return self._extreme(filtered_cards)
         return self._extreme(cards)
         
     def handle_player_disconnect(self, player_id: str):
@@ -144,6 +209,18 @@ class ClassicCarduitive(Game):
             raise ValueError("flip_every must be None or a positive integer")
         if not isinstance(self.config.get("parity_mode"), bool):
             raise ValueError("parity_mode must be a boolean")
+        if self.config.get("filter_mode") not in (
+            "all",
+            "odd",
+            "even",
+            "prime",
+            "fibonacci",
+        ):
+            raise ValueError(f"Invalid filter_mode: {self.config.get('filter_mode')!r}")
+        if not isinstance(self.config.get("chaos"), bool):
+            raise ValueError("chaos must be a boolean")
+        if not isinstance(self.config.get("random_direction"), bool):
+            raise ValueError("random_direction must be a boolean")
         self.mistakes_remaining = self.config["mistakes_allowed"]
 
         # Reset state for new game/level
@@ -156,7 +233,8 @@ class ClassicCarduitive(Game):
         self.next_parity = "even"
         self.traps = set()
         self.traps_triggered = 0
-        
+        self.chaos_target = None
+
         # Calculate how many cards each player gets this level
         cards_per_player = (
             self.config["starting_level"] + 
@@ -172,6 +250,8 @@ class ClassicCarduitive(Game):
                 f"Not enough cards in deck. Need {total_cards_needed}, "
                 f"have {deck_size}"
             )
+
+        self._ensure_filter_sets()
 
         traps_per_level = self.config.get("traps_per_level", 0)
         if (
@@ -207,6 +287,12 @@ class ClassicCarduitive(Game):
                 card for hand in self.player_hands.values() for card in hand.cards
             ]
             self.traps = set(random.sample(dealt_cards, traps_per_level))
+
+        if self.config.get("chaos"):
+            dealt_cards = [
+                card for hand in self.player_hands.values() for card in hand.cards
+            ]
+            self._pick_chaos_target(dealt_cards)
 
         # Store remaining deck for future levels
         self.deck = full_deck[card_index:]
@@ -365,6 +451,20 @@ class ClassicCarduitive(Game):
             if self.flip_counter >= flip_every:
                 self.flip_counter = 0
                 self._flip_direction()
+
+        # Independent of traps/flip_every: re-randomize direction on
+        # every successful play (may stay the same).
+        if self.config.get("random_direction"):
+            self.current_direction = random.choice(["ascending", "descending"])
+
+        # Re-pick the chaos target from cards still remaining after this play.
+        if self.config.get("chaos"):
+            remaining = [
+                remaining_card
+                for remaining_hand in self.player_hands.values()
+                for remaining_card in remaining_hand.cards
+            ]
+            self._pick_chaos_target(remaining)
 
         # Check if level complete (wait for disconnected players to return)
         total_cards_remaining = sum(
