@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair, Link, Crown, Worm } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
 
@@ -145,6 +146,7 @@ function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failu
 
 export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isHost }: GameSettingsModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
     if (!isOpen) return
@@ -163,9 +165,26 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
     }
   }, [isOpen])
 
+  useEffect(() => {
+    if (!isOpen) {
+      setSearchQuery('')
+    }
+  }, [isOpen])
+
   const failureMode = config.failure_mode ?? 'forgiving'
   const cardsSorted = config.cards_sorted ?? true
   const timerSeconds = config.timer_seconds ?? null
+
+  const trimmedQuery = searchQuery.trim()
+  const normalizedQuery = trimmedQuery.toLowerCase()
+  const filteredPresets =
+    normalizedQuery === ''
+      ? PRESETS
+      : PRESETS.filter(
+          (preset) =>
+            preset.label.toLowerCase().includes(normalizedQuery) ||
+            preset.description.toLowerCase().includes(normalizedQuery),
+        )
 
   if (!isOpen) return null
 
@@ -191,28 +210,40 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
           {/* Presets */}
           <div>
             <label className="text-sm font-medium mb-2 block">Game Mode</label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-              {PRESETS.map((preset) => {
-                const Icon = preset.icon
-                const isActive = configMatchesPreset(config, preset.config)
-                return (
-                  <button
-                    key={preset.label}
-                    disabled={!isHost}
-                    onClick={() => onConfigChange({ ...preset.config, failure_mode: config.failure_mode ?? 'forgiving' })}
-                    className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition-colors ${
-                      isActive
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-muted hover:border-muted-foreground/30'
-                    } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
-                  >
-                    <Icon className="w-5 h-5" />
-                    <span className="font-medium text-xs">{preset.label}</span>
-                    <span className="text-[10px] text-muted-foreground text-center leading-tight">{preset.description}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <Input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search modes…"
+              aria-label="Search game modes"
+              className="mb-2"
+            />
+            {filteredPresets.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No modes match “{trimmedQuery}”.</p>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                {filteredPresets.map((preset) => {
+                  const Icon = preset.icon
+                  const isActive = configMatchesPreset(config, preset.config)
+                  return (
+                    <button
+                      key={preset.label}
+                      disabled={!isHost}
+                      onClick={() => onConfigChange({ ...preset.config, failure_mode: config.failure_mode ?? 'forgiving' })}
+                      className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border-2 transition-colors ${
+                        isActive
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-muted hover:border-muted-foreground/30'
+                      } ${!isHost ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span className="font-medium text-xs">{preset.label}</span>
+                      <span className="text-[10px] text-muted-foreground text-center leading-tight">{preset.description}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           {/* Timer */}
