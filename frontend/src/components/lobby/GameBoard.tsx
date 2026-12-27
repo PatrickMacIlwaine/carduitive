@@ -205,22 +205,22 @@ export function GameBoard({
         {/* Last Played Card */}
         <div className="mb-2 md:mb-6">
           <p className="text-xs md:text-sm text-muted-foreground text-center mb-1.5 md:mb-3">Last Played</p>
-          {lastPlayedCard ? (
+          {lastPlayedCard != null ? (
             <motion.div
-              key={lastPlayedCard}
+              key={lastPlayedCard === 0 ? '★' : lastPlayedCard}
               initial={{ scale: 0.8, rotate: -10 }}
               animate={{ scale: 1, rotate: 0 }}
               className="w-20 h-28 md:w-36 md:h-52 rounded-xl bg-white border-2 border-slate-200 shadow-2xl flex items-center justify-center relative overflow-hidden"
             >
               <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-slate-400 to-transparent" />
               <span className="text-4xl md:text-7xl font-bold text-slate-800">
-                {lastPlayedCard}
+                {lastPlayedCard === 0 ? '★' : lastPlayedCard}
               </span>
               <span className="absolute top-2 left-2 md:top-3 md:left-3 text-sm md:text-lg font-bold text-slate-400">
-                {lastPlayedCard}
+                {lastPlayedCard === 0 ? '★' : lastPlayedCard}
               </span>
               <span className="absolute bottom-2 right-2 md:bottom-3 md:right-3 text-sm md:text-lg font-bold text-slate-400 rotate-180">
-                {lastPlayedCard}
+                {lastPlayedCard === 0 ? '★' : lastPlayedCard}
               </span>
             </motion.div>
           ) : (
@@ -247,7 +247,7 @@ export function GameBoard({
               
               return (
                 <motion.button
-                  key={card}
+                  key={card === 0 ? '★' : card}
                   onClick={() => handlePlayCard(card)}
                   onMouseEnter={() => setHoveredCard(card)}
                   onMouseLeave={() => setHoveredCard(null)}
@@ -279,14 +279,14 @@ export function GameBoard({
                   }}
                 >
                   <span className="text-4xl md:text-5xl font-bold text-slate-800">
-                    {card}
+                    {card === 0 ? '★' : card}
                   </span>
 
                   <span className="absolute top-2 left-3 text-sm font-bold text-slate-400">
-                    {card}
+                    {card === 0 ? '★' : card}
                   </span>
                   <span className="absolute bottom-2 right-3 text-sm font-bold text-slate-400 rotate-180">
-                    {card}
+                    {card === 0 ? '★' : card}
                   </span>
                   
                   {isHovered && (
