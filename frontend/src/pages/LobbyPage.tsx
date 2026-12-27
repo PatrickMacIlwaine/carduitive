@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowLeft, Wifi, WifiOff, Crown, Users, Copy, Check, Settings } from 'lucide-react'
+import { ArrowLeft, Wifi, WifiOff, Crown, Users, Copy, Check, Settings, AlertCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useLobby } from '@/hooks/lobby/useLobby'
 import { useClassicGame } from '@/hooks/game/useClassicGame'
@@ -12,6 +12,7 @@ import { CountdownOverlay } from '@/components/lobby/CountdownOverlay'
 import { GameBoard } from '@/components/lobby/GameBoard'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { GameSettingsModal } from '@/components/lobby/GameSettingsModal'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import type { GameConfig } from '@/types/lobby'
 
 function LobbyHeader({
@@ -199,6 +200,29 @@ function HostControls({
   )
 }
 
+function LobbyErrorBanner({
+  error,
+  onDismiss,
+}: {
+  error: string
+  onDismiss: () => void
+}) {
+  return (
+    <Alert variant="destructive">
+      <AlertCircle className="h-4 w-4" />
+      <AlertDescription className="pr-8">{error}</AlertDescription>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss error"
+        className="absolute right-2 top-2 rounded-full p-1 hover:bg-destructive/10 transition-colors cursor-pointer"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </Alert>
+  )
+}
+
 export function LobbyPage() {
   const { lobbyCode } = useParams<{ lobbyCode: string }>()
   const code = lobbyCode?.toUpperCase() || ''
@@ -217,6 +241,7 @@ export function LobbyPage() {
     lobby,
     loading,
     error,
+    clearError,
     wsConnected,
     isReconnecting,
     reconnectAttempt,
@@ -249,13 +274,16 @@ export function LobbyPage() {
           </Button>
         </Link>
 
+        {error && (
+          <LobbyErrorBanner error={error} onDismiss={clearError} />
+        )}
+
         <JoinLobbyForm
           lobbyCode={code}
           isNewLobby={isNewLobby}
           onJoin={joinLobby}
           onCreate={createLobby}
           loading={loading}
-          error={error}
           user={user}
         />
       </div>
@@ -277,6 +305,10 @@ export function LobbyPage() {
           <WifiOff className="w-4 h-4 shrink-0" />
           <span>Reconnecting… (attempt {reconnectAttempt})</span>
         </div>
+      )}
+
+      {error && (
+        <LobbyErrorBanner error={error} onDismiss={clearError} />
       )}
 
       {/* Countdown Overlay */}
