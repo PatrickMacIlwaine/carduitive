@@ -75,6 +75,12 @@ export function SettingsMenu() {
                 value={settings.sounds}
                 onChange={set('sounds')}
               />
+              <Toggle
+                label="Screen effects"
+                description="Screen effects — shake & flash"
+                value={settings.effects}
+                onChange={set('effects')}
+              />
             </CardContent>
           </Card>
         </div>
