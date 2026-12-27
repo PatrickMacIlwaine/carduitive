@@ -1,6 +1,7 @@
 import asyncio
 from sqlalchemy import text
 from app.database import engine, Base
+from app import models  # noqa: F401  (registers tables on Base.metadata)
 
 # Add new ALTER TABLE statements here as the schema evolves.
 # Each must be idempotent (use IF NOT EXISTS / IF EXISTS).
