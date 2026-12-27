@@ -77,7 +77,7 @@ function TimelineCard({ value, playerName, playerId, isYou, variant = 'default',
           variant === 'expected' && "bg-green-100 dark:bg-green-950 border-green-400 dark:border-green-700 text-green-700 dark:text-green-400"
         )}
       >
-        {value === 0 ? '★' : value}
+        {value}
       </div>
       <span
         className={cn(
@@ -277,7 +277,7 @@ export function GameResults({
                           key={ci}
                           className="w-9 h-13 rounded border-2 bg-white dark:bg-slate-800 border-primary/30 flex items-center justify-center text-sm font-bold text-primary"
                         >
-                          {card === 0 ? '★' : card}
+                          {card}
                         </div>
                       ))}
                     </div>
