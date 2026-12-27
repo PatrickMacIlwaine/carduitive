@@ -13,6 +13,7 @@ interface LobbyChatProps {
   mode?: 'default' | 'overlay'
   isOpen?: boolean
   onToggle?: () => void
+  currentPlayerId?: string
 }
 
 const SCROLL_BOTTOM_THRESHOLD_PX = 80
@@ -39,12 +40,15 @@ function isContinuation(messages: ChatMessage[], index: number): boolean {
 function ChatMessageItem({
   message,
   isContinuation: isGroupedContinuation = false,
+  currentPlayerId,
 }: {
   message: ChatMessage
   isContinuation?: boolean
+  currentPlayerId?: string
 }) {
   const isSystem = message.type === 'system'
-  const isCurrentUser = message.player_id !== 'system' && !isSystem
+  const isOwnMessage =
+    !isSystem && Boolean(currentPlayerId) && message.player_id === currentPlayerId
 
   if (isSystem) {
     return (
@@ -59,13 +63,13 @@ function ChatMessageItem({
   return (
     <div
       className={`flex gap-2 ${isGroupedContinuation ? 'py-0.5' : 'py-1'} ${
-        isCurrentUser ? 'flex-row-reverse' : ''
+        isOwnMessage ? 'flex-row-reverse' : ''
       }`}
     >
       <div className="flex-1 min-w-0">
         <div
-          className={`flex flex-col ${isCurrentUser ? 'items-end' : 'items-start'} ${
-            isGroupedContinuation ? (isCurrentUser ? 'mr-4' : 'ml-4') : ''
+          className={`flex flex-col ${isOwnMessage ? 'items-end' : 'items-start'} ${
+            isGroupedContinuation ? (isOwnMessage ? 'mr-4' : 'ml-4') : ''
           }`}
         >
           {!isGroupedContinuation && (
@@ -75,8 +79,8 @@ function ChatMessageItem({
           )}
           <div
             className={`px-3 py-2 rounded-lg max-w-[85%] break-words ${
-              isCurrentUser
-                ? 'bg-primary text-primary-foreground'
+              isOwnMessage
+                ? 'bg-primary/10 text-foreground'
                 : 'bg-muted text-foreground'
             }`}
           >
@@ -96,14 +100,16 @@ function ChatMessageItem({
   )
 }
 
-function DefaultChat({ 
-  messages, 
-  onSendMessage, 
-  disabled 
-}: { 
+function DefaultChat({
+  messages,
+  onSendMessage,
+  disabled,
+  currentPlayerId
+}: {
   messages: ChatMessage[]
   onSendMessage: (message: string) => void
   disabled?: boolean
+  currentPlayerId?: string
 }) {
   const [input, setInput] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -165,6 +171,7 @@ function DefaultChat({
                 key={message.id}
                 message={message}
                 isContinuation={isContinuation(messages, index)}
+                currentPlayerId={currentPlayerId}
               />
             ))
           )}
@@ -196,18 +203,20 @@ function DefaultChat({
   )
 }
 
-function OverlayChat({ 
-  messages, 
-  onSendMessage, 
+function OverlayChat({
+  messages,
+  onSendMessage,
   disabled,
   isOpen,
-  onToggle
-}: { 
+  onToggle,
+  currentPlayerId
+}: {
   messages: ChatMessage[]
   onSendMessage: (message: string) => void
   disabled?: boolean
   isOpen?: boolean
   onToggle?: () => void
+  currentPlayerId?: string
 }) {
   const [input, setInput] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -283,6 +292,7 @@ function OverlayChat({
               key={message.id}
               message={message}
               isContinuation={isContinuation(messages, index)}
+              currentPlayerId={currentPlayerId}
             />
           ))
         )}
@@ -314,31 +324,34 @@ function OverlayChat({
   )
 }
 
-export function LobbyChat({ 
-  messages, 
-  onSendMessage, 
+export function LobbyChat({
+  messages,
+  onSendMessage,
   disabled,
   mode = 'default',
   isOpen,
-  onToggle
+  onToggle,
+  currentPlayerId
 }: LobbyChatProps) {
   if (mode === 'overlay') {
     return (
-      <OverlayChat 
-        messages={messages} 
-        onSendMessage={onSendMessage} 
+      <OverlayChat
+        messages={messages}
+        onSendMessage={onSendMessage}
         disabled={disabled}
         isOpen={isOpen}
         onToggle={onToggle}
+        currentPlayerId={currentPlayerId}
       />
     )
   }
 
   return (
-    <DefaultChat 
-      messages={messages} 
-      onSendMessage={onSendMessage} 
+    <DefaultChat
+      messages={messages}
+      onSendMessage={onSendMessage}
       disabled={disabled}
+      currentPlayerId={currentPlayerId}
     />
   )
 }

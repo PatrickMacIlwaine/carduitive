@@ -361,6 +361,7 @@ export function LobbyPage() {
             disabled={!wsConnected}
             isOpen={showGameChat}
             onToggle={() => setShowGameChat(!showGameChat)}
+            currentPlayerId={lobby.you?.id}
           />
         </div>
       ) : (
@@ -401,6 +402,7 @@ export function LobbyPage() {
                 messages={messages}
                 onSendMessage={sendChatMessage}
                 disabled={!wsConnected}
+                currentPlayerId={lobby.you?.id}
               />
             </div>
           </div>
