@@ -1,5 +1,4 @@
 import { motion } from 'framer-motion'
-import { Trophy } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
@@ -38,12 +37,6 @@ interface GameResultsProps {
       play_history?: PlayHistoryEntry[]
       failure?: FailureInfo
       is_timeout?: boolean
-    }
-    leaderboard?: {
-      saved: boolean
-      is_new_high: boolean
-      score: number
-      group_name: string
     }
   }
   players: Array<{
@@ -110,7 +103,7 @@ export function GameResults({
   onAdvance,
   onRestart
 }: GameResultsProps) {
-  const { status, level, player_hands, my_hand, progression, leaderboard } = gameState
+  const { status, level, player_hands, my_hand, progression } = gameState
   const isWin = status === 'success'
   const isTimeout = progression?.is_timeout ?? false
   const failure = progression?.failure
@@ -258,30 +251,6 @@ export function GameResults({
                 ))}
               </div>
             </div>
-          )}
-
-          {/* Leaderboard score saved */}
-          {leaderboard?.saved && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={cn(
-                "rounded-lg border p-4 text-center",
-                leaderboard.is_new_high
-                  ? "bg-yellow-50 dark:bg-yellow-950/30 border-yellow-300 dark:border-yellow-800"
-                  : "bg-primary/5 border-primary/20"
-              )}
-            >
-              <div className="flex items-center justify-center gap-2 mb-1">
-                <Trophy className={cn("w-5 h-5", leaderboard.is_new_high ? "text-yellow-500" : "text-primary")} />
-                <span className="font-semibold">
-                  {leaderboard.is_new_high ? 'New High Score!' : 'Score Saved'}
-                </span>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Level {leaderboard.score} — {leaderboard.group_name}
-              </p>
-            </motion.div>
           )}
 
           {/* Actions */}

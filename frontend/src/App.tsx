@@ -4,7 +4,6 @@ import { useAuth } from '@/contexts/AuthContext'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { MainLayout } from '@/components/layout/MainLayout'
 import { HomePage } from '@/pages/HomePage'
-import { LeaderboardPage } from '@/pages/LeaderboardPage'
 import { LobbyPage } from '@/pages/LobbyPage'
 
 // Component that triggers auth refresh when page becomes visible
@@ -40,7 +39,6 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/home" replace /> },
       { path: 'home', element: <AuthRefresher><HomePage /></AuthRefresher> },
-      { path: 'leaderboard', element: <LeaderboardPage /> },
       { path: 'lobby/:lobbyCode', element: <AuthRefresher><LobbyPage /></AuthRefresher> },
     ],
   },
