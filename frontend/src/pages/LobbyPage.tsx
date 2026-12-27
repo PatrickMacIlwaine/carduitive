@@ -11,7 +11,7 @@ import { JoinLobbyForm } from '@/components/lobby/JoinLobbyForm'
 import { CountdownOverlay } from '@/components/lobby/CountdownOverlay'
 import { GameBoard } from '@/components/lobby/GameBoard'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { GameSettingsModal } from '@/components/lobby/GameSettingsModal'
+import { GameSettingsModal, PRESETS, configMatchesPreset } from '@/components/lobby/GameSettingsModal'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import type { GameConfig } from '@/types/lobby'
 
@@ -145,12 +145,15 @@ function HostControls({
   gameConfig: GameConfig
 }) {
   const presetName = getPresetName(gameConfig)
+  const currentPreset = PRESETS.find((preset) => configMatchesPreset(gameConfig, preset.config))
+  const presetDescription = currentPreset ? currentPreset.description : 'Custom setup'
   if (!isHost) {
     return (
       <Card>
         <CardContent className="py-8 text-center space-y-3">
           <Crown className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-50" />
           <p className="text-muted-foreground">Waiting for host to start the game...</p>
+          <p className="text-xs text-muted-foreground">{presetDescription}</p>
           <Button variant="outline" size="sm" onClick={onOpenSettings}>
             <Settings className="w-4 h-4 mr-2" />
             View Settings
@@ -182,6 +185,7 @@ function HostControls({
           Game Settings
           <span className="ml-auto text-xs text-muted-foreground">{presetName}</span>
         </Button>
+        <p className="text-xs text-muted-foreground text-center">{presetDescription}</p>
         <Button
           className="w-full"
           size="lg"

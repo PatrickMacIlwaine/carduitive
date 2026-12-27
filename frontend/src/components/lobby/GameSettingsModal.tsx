@@ -13,7 +13,7 @@ interface GameSettingsModalProps {
   isHost: boolean
 }
 
-const PRESETS: { label: string; description: string; icon: typeof Heart; config: Omit<GameConfig, 'failure_mode'> }[] = [
+export const PRESETS: { label: string; description: string; icon: typeof Heart; config: Omit<GameConfig, 'failure_mode'> }[] = [
   {
     label: 'Classic',
     description: 'Sorted, no timer',
@@ -124,7 +124,7 @@ const PRESETS: { label: string; description: string; icon: typeof Heart; config:
   },
 ]
 
-function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failure_mode'>): boolean {
+export function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failure_mode'>): boolean {
   return (
     (config.cards_sorted ?? true) === (preset.cards_sorted ?? true) &&
     (config.timer_seconds ?? null) === (preset.timer_seconds ?? null) &&
