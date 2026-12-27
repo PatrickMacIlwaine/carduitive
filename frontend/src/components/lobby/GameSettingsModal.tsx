@@ -1,4 +1,4 @@
-import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, Sigma, Sparkles, Dices, Compass } from 'lucide-react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
@@ -59,6 +59,12 @@ const PRESETS: { label: string; description: string; icon: typeof Heart; config:
     description: 'Only odd cards count',
     icon: Hash,
     config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'odd', chaos: false, random_direction: false },
+  },
+  {
+    label: 'Even Steven',
+    description: 'Only even cards count',
+    icon: CircleDot,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'even', chaos: false, random_direction: false },
   },
   {
     label: 'Prime Time',
