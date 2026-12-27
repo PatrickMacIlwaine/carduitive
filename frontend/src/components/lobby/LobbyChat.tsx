@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { ChatMessage } from '@/types/lobby'
+import { QuickChatChips } from './QuickChat'
 
 interface LobbyChatProps {
   messages: ChatMessage[]
@@ -107,6 +108,7 @@ function DefaultChat({
           <div ref={messagesEndRef} />
         </div>
 
+        <QuickChatChips onSend={onSendMessage} disabled={disabled} />
         <form onSubmit={handleSubmit} className="flex gap-2 flex-shrink-0">
           <Input
             ref={inputRef}
@@ -205,6 +207,7 @@ function OverlayChat({
         <div ref={messagesEndRef} />
       </div>
 
+      <div className="p-2 pb-0"><QuickChatChips onSend={onSendMessage} disabled={disabled} /></div>
       <form onSubmit={handleSubmit} className="flex gap-1 p-2 border-t">
         <Input
           ref={inputRef}

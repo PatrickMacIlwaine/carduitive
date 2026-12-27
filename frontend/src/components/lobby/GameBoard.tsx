@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { HelpCircle, Wifi, WifiOff, Crown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { GameResults } from './GameResults'
+import { useSound } from '@/hooks/useSound'
 
 interface GameBoardProps {
   gameState: {
@@ -51,6 +52,7 @@ export function GameBoard({
   timerRemaining
 }: GameBoardProps) {
   const [hoveredCard, setHoveredCard] = useState<number | null>(null)
+  const sound = useSound()
 
   const {
     level,
@@ -70,6 +72,7 @@ export function GameBoard({
 
   const handlePlayCard = (card: number) => {
     if (status === 'playing') {
+      sound.play()
       onPlayCard(card)
     }
   }

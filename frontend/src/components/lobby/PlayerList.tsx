@@ -1,6 +1,7 @@
 import { User, Crown, Loader2, CheckCircle2, Wifi, WifiOff } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { Player, CurrentPlayer } from '@/types/lobby'
+import { playerColor } from '@/lib/playerColor'
 
 interface PlayerListProps {
   players: Player[]
@@ -29,8 +30,8 @@ function PlayerItem({ player, isCurrentPlayer }: { player: Player; isCurrentPlay
             className="w-10 h-10 rounded-full object-cover"
           />
         ) : (
-          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-            <User className="w-5 h-5 text-primary" />
+          <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: `${playerColor(player.id)}33`, color: playerColor(player.id) }}>
+            <User className="w-5 h-5" />
           </div>
         )}
         {/* Connection status indicator */}
