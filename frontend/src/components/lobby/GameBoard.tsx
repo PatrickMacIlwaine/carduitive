@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { HelpCircle, Wifi, WifiOff, Crown } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -58,6 +58,7 @@ export function GameBoard({
   timerRemaining
 }: GameBoardProps) {
   const [hoveredCard, setHoveredCard] = useState<number | null>(null)
+  const [selectedCardIndex, setSelectedCardIndex] = useState(0)
   const sound = useSound()
   const { trigger: triggerScreenEffect, render: renderScreenEffect } = useScreenEffects()
   const { play: playSound, success: playSuccess, explosion: playExplosion, trap: playTrap, flip: playFlip, chaos: playChaos } = sound
@@ -131,7 +132,7 @@ export function GameBoard({
     ? played_cards[played_cards.length - 1] 
     : null
 
-  const handlePlayCard = (card: number) => {
+  const handlePlayCard = useCallback((card: number) => {
     if (status === 'playing') {
       playSound()
       if (gameState.config?.chaos) {
@@ -139,7 +140,53 @@ export function GameBoard({
       }
       onPlayCard(card)
     }
-  }
+  }, [status, gameState.config?.chaos, playSound, playChaos, onPlayCard])
+
+  // Keyboard play: ←/→ move the selection, Enter/Space plays it. Reset on
+  // a new level and clamp when the hand shrinks (e.g. after a play).
+  const prevLevelRef = useRef(level)
+  useEffect(() => {
+    if (level !== prevLevelRef.current) {
+      prevLevelRef.current = level
+      setSelectedCardIndex(0)
+    }
+  }, [level])
+
+  useEffect(() => {
+    if (selectedCardIndex >= myCards.length) {
+      setSelectedCardIndex(Math.max(0, myCards.length - 1))
+    }
+  }, [myCards, selectedCardIndex])
+
+  useEffect(() => {
+    if (status !== 'playing') return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        setSelectedCardIndex((prev) => Math.max(0, prev - 1))
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        setSelectedCardIndex((prev) => Math.min(myCards.length - 1, prev + 1))
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        // Let a focused button use its native Enter/Space activation
+        // instead of also playing the keyboard-selected card.
+        if (target?.tagName === 'BUTTON') return
+        const card = myCards[selectedCardIndex]
+        if (card !== undefined) {
+          event.preventDefault()
+          handlePlayCard(card)
+        }
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [status, myCards, selectedCardIndex, handlePlayCard])
 
   return (
     <div className="w-full h-full flex flex-col relative">
@@ -329,29 +376,32 @@ export function GameBoard({
           <div className="flex justify-center items-end" style={{ perspective: '1000px' }}>
             {myCards.map((card, index) => {
               const isHovered = hoveredCard === card
+              const isSelected = index === selectedCardIndex
+              const isLifted = isHovered || isSelected
               const totalCards = myCards.length
               const rotation = (index - (totalCards - 1) / 2) * 6
               const horizontalOffset = (index - (totalCards - 1) / 2) * 15
-              
+
               return (
                 <motion.button
                   key={card === 0 ? '★' : card}
                   onClick={() => handlePlayCard(card)}
-                  onMouseEnter={() => setHoveredCard(card)}
+                  onMouseEnter={() => { setHoveredCard(card); setSelectedCardIndex(index) }}
                   onMouseLeave={() => setHoveredCard(null)}
-                  whileHover={{ 
-                    y: -30, 
+                  aria-label={`Play card ${card === 0 ? '★' : card}`}
+                  whileHover={{
+                    y: -30,
                     scale: 1.15,
                     zIndex: 20,
                     transition: { duration: 0.2 }
                   }}
                   whileTap={{ scale: 0.95 }}
                   initial={{ y: 0, rotate: rotation, x: horizontalOffset }}
-                  animate={{ 
-                    y: isHovered ? -30 : 0,
-                    rotate: isHovered ? 0 : rotation,
-                    x: isHovered ? horizontalOffset * 1.2 : horizontalOffset,
-                    zIndex: isHovered ? 20 : index
+                  animate={{
+                    y: isLifted ? -30 : 0,
+                    rotate: isLifted ? 0 : rotation,
+                    x: isLifted ? horizontalOffset * 1.2 : horizontalOffset,
+                    zIndex: isLifted ? 20 : index
                   }}
                   className={`
                     relative w-24 h-36 md:w-32 md:h-44
@@ -360,6 +410,7 @@ export function GameBoard({
                     cursor-pointer
                     hover:border-primary hover:shadow-2xl
                     transition-shadow
+                    ${isSelected ? 'ring-4 ring-primary border-primary shadow-2xl' : ''}
                   `}
                   style={{
                     marginLeft: index > 0 ? '-40px' : '0',
@@ -377,7 +428,7 @@ export function GameBoard({
                     {card === 0 ? '★' : card}
                   </span>
 
-                  {isHovered && (
+                  {isLifted && (
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
