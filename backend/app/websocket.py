@@ -184,12 +184,19 @@ class LobbyConnectionManager:
     async def heartbeat(self, interval: int = 10):
         """Periodically broadcast connection status to all active lobbies.
 
-        This serves two purposes:
+        This serves three purposes:
         1. Detects dead WebSocket connections (failed sends trigger cleanup).
         2. Keeps clients up-to-date with who is connected.
+        3. Expires stale 'waiting' lobbies via ``lobby_manager``.
         """
+        # Local import, as in timer_tick: lobby_manager imports this
+        # module lazily in Lobby.to_dict(), so a top-level import here
+        # would be circular.
+        from app.lobby_manager import lobby_manager
+
         while True:
             await asyncio.sleep(interval)
+            lobby_manager.expire_stale_lobbies()
             # Snapshot lobby codes to avoid dict-changed-during-iteration
             lobby_codes = list(self.lobby_connections.keys())
             for lobby_code in lobby_codes:
