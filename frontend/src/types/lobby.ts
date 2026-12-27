@@ -28,6 +28,9 @@ export interface GameConfig {
   flip_every?: number | null
   parity_mode?: boolean
   traps_per_level?: number
+  filter_mode?: 'all' | 'odd' | 'even' | 'prime' | 'fibonacci'
+  chaos?: boolean
+  random_direction?: boolean
 }
 
 export interface Lobby {

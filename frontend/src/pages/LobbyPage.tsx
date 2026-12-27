@@ -72,7 +72,6 @@ function LobbyHeader({
 }
 
 function getPresetName(config: GameConfig): string {
-  const fm = config.failure_mode ?? 'forgiving'
   const sorted = config.cards_sorted ?? true
   const timer = config.timer_seconds ?? null
   const direction = config.direction ?? 'ascending'
@@ -80,15 +79,22 @@ function getPresetName(config: GameConfig): string {
   const flipEvery = config.flip_every ?? null
   const parityMode = config.parity_mode ?? false
   const traps = config.traps_per_level ?? 0
+  const filterMode = config.filter_mode ?? 'all'
+  const chaos = config.chaos ?? false
+  const randomDirection = config.random_direction ?? false
 
+  if (chaos) return 'Chaos'
+  if (randomDirection) return 'Wild Direction'
+  if (filterMode === 'odd') return 'Odd Hunt'
+  if (filterMode === 'prime') return 'Prime Time'
+  if (filterMode === 'fibonacci') return 'Golden'
   if (flipEvery != null) return 'Flip-Flop'
   if (parityMode) return 'Parity Patrol'
   if (traps > 0) return 'Traps'
-  if (direction === 'descending' && fm === 'hardcore' && sorted && timer === null) return 'Reverse'
-  if (mistakes > 0 && fm === 'forgiving' && sorted && timer === null) return 'Second Chance'
-  if (fm === 'hardcore' && sorted && timer === 15) return 'Speed Hardcore'
-  if (fm === 'hardcore' && sorted && timer === null) return 'Hardcore'
-  if (fm === 'forgiving' && sorted && timer === null) return 'Classic'
+  if (direction === 'descending' && sorted && timer === null) return 'Reverse'
+  if (mistakes > 0 && sorted && timer === null) return 'Second Chance'
+  if (sorted && timer === 15) return 'Speed'
+  if (sorted && timer === null) return 'Classic'
   return 'Custom'
 }
 
