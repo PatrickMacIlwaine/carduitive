@@ -24,9 +24,10 @@ const FILTER_NEXT_WORDS: Record<'odd' | 'even' | 'prime' | 'fibonacci', string> 
 
 /**
  * One-line summary of what must be played next, mirroring the backend's
- * precedence in `_required_card`: chaos > chain (only after the first
- * play) > median_mode > zigzag > parity_mode > filter_mode > plain
- * extreme. Direction, flip and trap modifiers are orthogonal, so they
+ * precedence in `_required_card`: chaos > snake (only after the first
+ * play) > chain (only after the first play) > median_mode > zigzag >
+ * parity_mode > filter_mode > plain extreme. Direction, flip and trap
+ * modifiers are orthogonal, so they
  * are appended for every mode except chaos, where a random target makes
  * the extreme/parity/filter wording meaningless. The golden_card
  * modifier is appended for every mode.
@@ -56,7 +57,9 @@ export function buildRuleDescription({
     return parts.join(' • ')
   }
 
-  if (config?.chain_gap != null && playedCardsCount > 0) {
+  if (config?.snake && playedCardsCount > 0) {
+    parts.push('Snake: play the next higher card (wraps to lowest)')
+  } else if (config?.chain_gap != null && playedCardsCount > 0) {
     parts.push(`Chain: stay within ${config.chain_gap} of the last card`)
   } else if (config?.median_mode) {
     parts.push('Play the middle card of all remaining cards')

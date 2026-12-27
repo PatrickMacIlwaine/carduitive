@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair, Link, Crown } from 'lucide-react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair, Link, Crown, Worm } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
@@ -115,6 +115,12 @@ const PRESETS: { label: string; description: string; icon: typeof Heart; config:
     icon: Crown,
     config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: null, golden_card: true },
   },
+  {
+    label: 'Snake',
+    description: 'Next higher card, wraps to the lowest',
+    icon: Worm,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: null, golden_card: false, snake: true },
+  },
 ]
 
 function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failure_mode'>): boolean {
@@ -132,7 +138,8 @@ function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failu
     (config.zigzag ?? false) === (preset.zigzag ?? false) &&
     (config.median_mode ?? false) === (preset.median_mode ?? false) &&
     (config.chain_gap ?? null) === (preset.chain_gap ?? null) &&
-    (config.golden_card ?? false) === (preset.golden_card ?? false)
+    (config.golden_card ?? false) === (preset.golden_card ?? false) &&
+    (config.snake ?? false) === (preset.snake ?? false)
   )
 }
 

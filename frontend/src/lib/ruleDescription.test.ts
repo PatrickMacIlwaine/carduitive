@@ -160,6 +160,36 @@ describe('buildRuleDescription', () => {
     )
   })
 
+  it('describes snake mode after the first play', () => {
+    assert.equal(
+      buildRuleDescription({ config: { snake: true }, playedCardsCount: 1 }),
+      'Snake: play the next higher card (wraps to lowest)',
+    )
+    assert.equal(
+      buildRuleDescription({ config: { snake: true }, playedCardsCount: 5 }),
+      'Snake: play the next higher card (wraps to lowest)',
+    )
+  })
+
+  it('uses the normal rule for the first play in snake mode', () => {
+    assert.equal(buildRuleDescription({ config: { snake: true } }), 'Lowest next')
+    assert.equal(
+      buildRuleDescription({ config: { snake: true }, playedCardsCount: 0 }),
+      'Lowest next',
+    )
+  })
+
+  it('gives snake precedence over parity after the first play', () => {
+    assert.equal(
+      buildRuleDescription({
+        config: { snake: true, parity_mode: true },
+        playedCardsCount: 1,
+        nextParity: 'even',
+      }),
+      'Snake: play the next higher card (wraps to lowest)',
+    )
+  })
+
   it('appends the golden card modifier', () => {
     assert.equal(
       buildRuleDescription({ config: { golden_card: true } }),
