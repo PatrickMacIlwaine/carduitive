@@ -1,9 +1,12 @@
 import os
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 
 
 class Settings(BaseSettings):
+    # Allow shared env files (e.g. POSTGRES_PASSWORD for the db service)
+    # to carry variables the backend does not define.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     # Database
     database_url: str = os.getenv(
         "DATABASE_URL",
@@ -22,9 +25,6 @@ class Settings(BaseSettings):
     
     # Environment
     environment: str = os.getenv("ENVIRONMENT", "development")
-    
-    class Config:
-        env_file = ".env"
 
 
 @lru_cache()

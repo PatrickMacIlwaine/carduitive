@@ -1,23 +1,18 @@
-version: '3.8'
-
 services:
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    ports:
-      - "8000:80"
+    # No host port: only the frontend (nginx) is reachable from the host.
+    # Frontend proxies /api and /ws to this service by name.
     env_file:
       - ./backend/.env
-    environment:
-      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/carduitive
     depends_on:
       - db
-    command: >
-      sh -c "
-      python init_db.py &&
-      uvicorn app.main:app --host 0.0.0.0 --port 80 --reload
-      "
+    command: >-
+      sh -c "python init_db.py &&
+      uvicorn app.main:app --host 0.0.0.0 --port 80 --proxy-headers --forwarded-allow-ips '*'"
+    restart: unless-stopped
 
   frontend:
     build:
@@ -27,17 +22,20 @@ services:
       - "5173:80"
     depends_on:
       - backend
+    restart: unless-stopped
 
   db:
     image: postgres:16-alpine
+    # POSTGRES_PASSWORD comes from backend/.env (shared with DATABASE_URL).
+    env_file:
+      - ./backend/.env
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=carduitive
-    ports:
-      - "5433:5432"
+      POSTGRES_USER: postgres
+      POSTGRES_DB: carduitive
+    # No host port: only the backend talks to Postgres.
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
 
 volumes:
   postgres_data:
