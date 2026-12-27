@@ -82,9 +82,13 @@ function getPresetName(config: GameConfig): string {
   const filterMode = config.filter_mode ?? 'all'
   const chaos = config.chaos ?? false
   const randomDirection = config.random_direction ?? false
+  const zigzag = config.zigzag ?? false
+  const medianMode = config.median_mode ?? false
 
   if (chaos) return 'Chaos'
   if (randomDirection) return 'Wild Direction'
+  if (zigzag) return 'Zigzag'
+  if (medianMode) return 'Median Mindfuck'
   if (filterMode === 'odd') return 'Odd Hunt'
   if (filterMode === 'even') return 'Even Steven'
   if (filterMode === 'prime') return 'Prime Time'

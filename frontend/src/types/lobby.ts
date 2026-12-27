@@ -31,6 +31,8 @@ export interface GameConfig {
   filter_mode?: 'all' | 'odd' | 'even' | 'prime' | 'fibonacci'
   chaos?: boolean
   random_direction?: boolean
+  zigzag?: boolean
+  median_mode?: boolean
 }
 
 export interface Lobby {

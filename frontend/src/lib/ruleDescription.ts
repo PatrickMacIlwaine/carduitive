@@ -4,6 +4,7 @@ export interface RuleDescriptionInput {
   config?: GameConfig
   currentDirection?: 'ascending' | 'descending'
   nextParity?: 'even' | 'odd'
+  zigzagNext?: 'highest' | 'lowest'
 }
 
 const FILTER_LABELS: Record<'odd' | 'even' | 'prime' | 'fibonacci', string> = {
@@ -22,10 +23,11 @@ const FILTER_NEXT_WORDS: Record<'odd' | 'even' | 'prime' | 'fibonacci', string> 
 
 /**
  * One-line summary of what must be played next, mirroring the backend's
- * precedence in `_required_card`: chaos > parity_mode > filter_mode > plain
- * extreme. Direction, flip and trap modifiers are orthogonal, so they are
- * appended for every mode except chaos, where a random target makes the
- * extreme/parity/filter wording meaningless.
+ * precedence in `_required_card`: chaos > median_mode > zigzag >
+ * parity_mode > filter_mode > plain extreme. Direction, flip and trap
+ * modifiers are orthogonal, so they are appended for every mode except
+ * chaos, where a random target makes the extreme/parity/filter wording
+ * meaningless.
  *
  * Never includes `next_expected` — callers only show the target in chaos,
  * where the backend picks it randomly and it cannot be deduced.
@@ -34,6 +36,7 @@ export function buildRuleDescription({
   config,
   currentDirection,
   nextParity,
+  zigzagNext,
 }: RuleDescriptionInput): string {
   const direction = currentDirection ?? config?.direction ?? 'ascending'
   const extreme = direction === 'descending' ? 'highest' : 'lowest'
@@ -47,7 +50,11 @@ export function buildRuleDescription({
     return parts.join(' • ')
   }
 
-  if (config?.parity_mode) {
+  if (config?.median_mode) {
+    parts.push('Play the middle card of all remaining cards')
+  } else if (config?.zigzag) {
+    parts.push(zigzagNext === 'lowest' ? 'Lowest next' : 'Highest next')
+  } else if (config?.parity_mode) {
     if (nextParity === 'even' || nextParity === 'odd') {
       const parity = nextParity === 'even' ? 'Even' : 'Odd'
       parts.push(`${parity} next — play the ${extreme} ${nextParity} card`)

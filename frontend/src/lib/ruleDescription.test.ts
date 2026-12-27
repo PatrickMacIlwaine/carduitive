@@ -70,6 +70,38 @@ describe('buildRuleDescription', () => {
     )
   })
 
+  it('describes zigzag from zigzag_next', () => {
+    assert.equal(
+      buildRuleDescription({ config: { zigzag: true }, zigzagNext: 'highest' }),
+      'Highest next',
+    )
+    assert.equal(
+      buildRuleDescription({ config: { zigzag: true }, zigzagNext: 'lowest' }),
+      'Lowest next',
+    )
+  })
+
+  it('falls back to Highest next when zigzag_next is absent', () => {
+    assert.equal(buildRuleDescription({ config: { zigzag: true } }), 'Highest next')
+  })
+
+  it('describes median mode', () => {
+    assert.equal(
+      buildRuleDescription({ config: { median_mode: true } }),
+      'Play the middle card of all remaining cards',
+    )
+  })
+
+  it('gives median_mode precedence over zigzag, like the backend', () => {
+    assert.equal(
+      buildRuleDescription({
+        config: { median_mode: true, zigzag: true },
+        zigzagNext: 'lowest',
+      }),
+      'Play the middle card of all remaining cards',
+    )
+  })
+
   it('describes the plain extreme for classic play', () => {
     assert.equal(buildRuleDescription({}), 'Lowest next')
     assert.equal(buildRuleDescription({ currentDirection: 'descending' }), 'Highest next')
