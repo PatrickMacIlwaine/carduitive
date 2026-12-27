@@ -33,6 +33,8 @@ export interface GameConfig {
   random_direction?: boolean
   zigzag?: boolean
   median_mode?: boolean
+  chain_gap?: number | null
+  golden_card?: boolean
 }
 
 export interface Lobby {
