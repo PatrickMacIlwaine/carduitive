@@ -3,10 +3,11 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 
 interface CountdownOverlayProps {
   count: number | null
+  level?: number | null
   onComplete?: () => void
 }
 
-export function CountdownOverlay({ count, onComplete }: CountdownOverlayProps) {
+export function CountdownOverlay({ count, level, onComplete }: CountdownOverlayProps) {
   const prefersReducedMotion = useReducedMotion()
   const [displayCount, setDisplayCount] = useState<number | null>(null)
   const [showGo, setShowGo] = useState(false)
@@ -27,6 +28,12 @@ export function CountdownOverlay({ count, onComplete }: CountdownOverlayProps) {
   const subtitleAnimate = prefersReducedMotion
     ? { opacity: 1 }
     : { opacity: 1, y: 0 }
+
+  const levelLabel = level != null ? (
+    <div className="mb-4 text-lg font-semibold text-muted-foreground">
+      Level {level}
+    </div>
+  ) : null
 
   useEffect(() => {
     if (count === null) {
@@ -61,6 +68,7 @@ export function CountdownOverlay({ count, onComplete }: CountdownOverlayProps) {
             transition={{ duration: 0.3 }}
             className="text-center"
           >
+            {levelLabel}
             <div className="text-8xl md:text-9xl font-extrabold text-primary">
               GO!
             </div>
@@ -82,6 +90,7 @@ export function CountdownOverlay({ count, onComplete }: CountdownOverlayProps) {
             transition={{ duration: 0.3 }}
             className="text-center"
           >
+            {levelLabel}
             <div className="text-8xl md:text-9xl font-extrabold text-primary">
               {displayCount}
             </div>
