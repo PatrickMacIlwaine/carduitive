@@ -102,6 +102,82 @@ describe('buildRuleDescription', () => {
     )
   })
 
+  it('uses the normal rule for the first play in chain mode', () => {
+    assert.equal(buildRuleDescription({ config: { chain_gap: 10 } }), 'Lowest next')
+    assert.equal(
+      buildRuleDescription({ config: { chain_gap: 10 }, playedCardsCount: 0 }),
+      'Lowest next',
+    )
+    assert.equal(
+      buildRuleDescription({
+        config: { chain_gap: 10, direction: 'descending' },
+        currentDirection: 'descending',
+      }),
+      'Highest next',
+    )
+  })
+
+  it('describes chain mode after the first play', () => {
+    assert.equal(
+      buildRuleDescription({ config: { chain_gap: 10 }, playedCardsCount: 1 }),
+      'Chain: stay within 10 of the last card',
+    )
+    assert.equal(
+      buildRuleDescription({ config: { chain_gap: 10 }, playedCardsCount: 5 }),
+      'Chain: stay within 10 of the last card',
+    )
+  })
+
+  it('uses the configured chain gap value in chain wording', () => {
+    assert.equal(
+      buildRuleDescription({ config: { chain_gap: 5 }, playedCardsCount: 2 }),
+      'Chain: stay within 5 of the last card',
+    )
+  })
+
+  it('gives chain precedence over median, zigzag, parity and filter after the first play', () => {
+    assert.equal(
+      buildRuleDescription({
+        config: {
+          chain_gap: 10,
+          median_mode: true,
+          zigzag: true,
+          parity_mode: true,
+          filter_mode: 'odd',
+        },
+        playedCardsCount: 1,
+        nextParity: 'even',
+        zigzagNext: 'lowest',
+      }),
+      'Chain: stay within 10 of the last card',
+    )
+  })
+
+  it('falls back to the normal rule in chain mode before any play, including median', () => {
+    assert.equal(
+      buildRuleDescription({ config: { chain_gap: 10, median_mode: true } }),
+      'Play the middle card of all remaining cards',
+    )
+  })
+
+  it('appends the golden card modifier', () => {
+    assert.equal(
+      buildRuleDescription({ config: { golden_card: true } }),
+      'Lowest next • Playing the 100 grants a strike',
+    )
+  })
+
+  it('appends the golden card modifier alongside parity wording', () => {
+    assert.equal(
+      buildRuleDescription({
+        config: { parity_mode: true, golden_card: true },
+        currentDirection: 'ascending',
+        nextParity: 'even',
+      }),
+      'Even next — play the lowest even card • Playing the 100 grants a strike',
+    )
+  })
+
   it('describes the plain extreme for classic play', () => {
     assert.equal(buildRuleDescription({}), 'Lowest next')
     assert.equal(buildRuleDescription({ currentDirection: 'descending' }), 'Highest next')

@@ -84,9 +84,12 @@ function getPresetName(config: GameConfig): string {
   const randomDirection = config.random_direction ?? false
   const zigzag = config.zigzag ?? false
   const medianMode = config.median_mode ?? false
+  const chainGap = config.chain_gap ?? null
+  const goldenCard = config.golden_card ?? false
 
   if (chaos) return 'Chaos'
   if (randomDirection) return 'Wild Direction'
+  if (chainGap != null) return 'Chain Reaction'
   if (zigzag) return 'Zigzag'
   if (medianMode) return 'Median Mindfuck'
   if (filterMode === 'odd') return 'Odd Hunt'
@@ -96,6 +99,24 @@ function getPresetName(config: GameConfig): string {
   if (flipEvery != null) return 'Flip-Flop'
   if (parityMode) return 'Parity Patrol'
   if (traps > 0) return 'Traps'
+  if (
+    goldenCard &&
+    sorted &&
+    timer === null &&
+    direction === 'ascending' &&
+    mistakes === 0 &&
+    flipEvery == null &&
+    !parityMode &&
+    traps === 0 &&
+    filterMode === 'all' &&
+    !chaos &&
+    !randomDirection &&
+    !zigzag &&
+    !medianMode &&
+    chainGap == null
+  ) {
+    return 'Golden'
+  }
   if (direction === 'descending' && sorted && timer === null) return 'Reverse'
   if (mistakes > 0 && sorted && timer === null) return 'Second Chance'
   if (sorted && timer === 15) return 'Speed'

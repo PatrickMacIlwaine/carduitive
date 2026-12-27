@@ -5,6 +5,7 @@ export interface RuleDescriptionInput {
   currentDirection?: 'ascending' | 'descending'
   nextParity?: 'even' | 'odd'
   zigzagNext?: 'highest' | 'lowest'
+  playedCardsCount?: number
 }
 
 const FILTER_LABELS: Record<'odd' | 'even' | 'prime' | 'fibonacci', string> = {
@@ -23,11 +24,12 @@ const FILTER_NEXT_WORDS: Record<'odd' | 'even' | 'prime' | 'fibonacci', string> 
 
 /**
  * One-line summary of what must be played next, mirroring the backend's
- * precedence in `_required_card`: chaos > median_mode > zigzag >
- * parity_mode > filter_mode > plain extreme. Direction, flip and trap
- * modifiers are orthogonal, so they are appended for every mode except
- * chaos, where a random target makes the extreme/parity/filter wording
- * meaningless.
+ * precedence in `_required_card`: chaos > chain (only after the first
+ * play) > median_mode > zigzag > parity_mode > filter_mode > plain
+ * extreme. Direction, flip and trap modifiers are orthogonal, so they
+ * are appended for every mode except chaos, where a random target makes
+ * the extreme/parity/filter wording meaningless. The golden_card
+ * modifier is appended for every mode.
  *
  * Never includes `next_expected` — callers only show the target in chaos,
  * where the backend picks it randomly and it cannot be deduced.
@@ -37,6 +39,7 @@ export function buildRuleDescription({
   currentDirection,
   nextParity,
   zigzagNext,
+  playedCardsCount = 0,
 }: RuleDescriptionInput): string {
   const direction = currentDirection ?? config?.direction ?? 'ascending'
   const extreme = direction === 'descending' ? 'highest' : 'lowest'
@@ -47,10 +50,15 @@ export function buildRuleDescription({
     if ((config.traps_per_level ?? 0) > 0) {
       parts.push('⚠️ Trap cards hide in the deck')
     }
+    if (config.golden_card) {
+      parts.push('Playing the 100 grants a strike')
+    }
     return parts.join(' • ')
   }
 
-  if (config?.median_mode) {
+  if (config?.chain_gap != null && playedCardsCount > 0) {
+    parts.push(`Chain: stay within ${config.chain_gap} of the last card`)
+  } else if (config?.median_mode) {
     parts.push('Play the middle card of all remaining cards')
   } else if (config?.zigzag) {
     parts.push(zigzagNext === 'lowest' ? 'Lowest next' : 'Highest next')
@@ -82,6 +90,9 @@ export function buildRuleDescription({
   }
   if ((config?.traps_per_level ?? 0) > 0) {
     parts.push('⚠️ Trap cards hide in the deck')
+  }
+  if (config?.golden_card) {
+    parts.push('Playing the 100 grants a strike')
   }
 
   return parts.join(' • ')

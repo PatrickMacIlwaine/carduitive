@@ -1,4 +1,4 @@
-import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair } from 'lucide-react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair, Link, Crown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
@@ -102,6 +102,18 @@ const PRESETS: { label: string; description: string; icon: typeof Heart; config:
     icon: Crosshair,
     config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: true },
   },
+  {
+    label: 'Chain Reaction',
+    description: 'Stay within 10 of the last card',
+    icon: Link,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: 10, golden_card: false },
+  },
+  {
+    label: 'Golden',
+    description: 'Playing the 100 grants a free strike',
+    icon: Crown,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: null, golden_card: true },
+  },
 ]
 
 function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failure_mode'>): boolean {
@@ -117,7 +129,9 @@ function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failu
     (config.chaos ?? false) === (preset.chaos ?? false) &&
     (config.random_direction ?? false) === (preset.random_direction ?? false) &&
     (config.zigzag ?? false) === (preset.zigzag ?? false) &&
-    (config.median_mode ?? false) === (preset.median_mode ?? false)
+    (config.median_mode ?? false) === (preset.median_mode ?? false) &&
+    (config.chain_gap ?? null) === (preset.chain_gap ?? null) &&
+    (config.golden_card ?? false) === (preset.golden_card ?? false)
   )
 }
 
