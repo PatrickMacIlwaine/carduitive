@@ -48,7 +48,9 @@ def client():
 
 
 def _unique_code(prefix: str) -> str:
-    return f"{prefix}{uuid.uuid4().hex[:8].upper()}"
+    # API validates codes as ^[A-Z0-9]{4,8}$; keep the first two
+    # letters of the prefix plus six hex chars (8 total).
+    return f"{prefix[:2].upper()}{uuid.uuid4().hex[:6].upper()}"
 
 
 def _session_id(response, code: str) -> str:

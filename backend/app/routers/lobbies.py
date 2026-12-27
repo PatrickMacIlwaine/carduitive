@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Response, Request
-from pydantic import BaseModel
-from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, BeforeValidator, Field
+from typing import Annotated, Optional, List, Dict, Any
 import json
 import asyncio
 import logging
@@ -52,13 +52,30 @@ def build_you_dict(player) -> dict:
     }
 
 
+def _strip_string(value: object) -> object:
+    """Strip surrounding whitespace before field constraints are checked."""
+    return value.strip() if isinstance(value, str) else value
+
+
+# The frontend uppercases lobby codes (HomePage generates A-Z only;
+# LobbyCodeInput uppercases and filters to A-Z), so codes are validated
+# as uppercase alphanumeric. Stripping happens first so surrounding
+# whitespace does not count toward the length.
+LobbyCode = Annotated[
+    str, BeforeValidator(_strip_string), Field(pattern=r"^[A-Z0-9]{4,8}$")
+]
+PlayerName = Annotated[
+    str, BeforeValidator(_strip_string), Field(min_length=1, max_length=24)
+]
+
+
 class CreateLobbyRequest(BaseModel):
-    code: str
-    player_name: str
+    code: LobbyCode
+    player_name: PlayerName
 
 
 class JoinLobbyRequest(BaseModel):
-    player_name: str
+    player_name: PlayerName
 
 
 class ChatMessageRequest(BaseModel):

@@ -5,19 +5,17 @@ Tests multi-player dealing, privacy, card validation, and progression.
 """
 
 import requests
-import time
 import sys
+import uuid
 from typing import Dict, Optional
 
 BASE_URL = "http://localhost:80"
 
-# Generate unique lobby codes to avoid conflicts
-test_counter = int(time.time())
 
 def get_unique_code(prefix: str) -> str:
-    global test_counter
-    test_counter += 1
-    return f"{prefix}{test_counter}"
+    # API validates codes as ^[A-Z0-9]{4,8}$; keep the first two
+    # letters of the prefix plus six hex chars (8 total).
+    return f"{prefix[:2].upper()}{uuid.uuid4().hex[:6].upper()}"
 
 def print_header(title: str):
     print(f"\n{'='*70}")
