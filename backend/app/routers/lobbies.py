@@ -52,6 +52,45 @@ def build_you_dict(player) -> dict:
     }
 
 
+def _countdown_level(lobby, action: str) -> int:
+    """Level an advance/restart countdown is heading to.
+
+    For ``advance`` this is the next level. For ``restart`` it is level
+    1 under an effective ``hardcore`` failure mode, otherwise the
+    current level. The effective failure mode comes from
+    ``lobby.game_config`` first, then ``lobby.game.config``, defaulting
+    to ``forgiving``.
+    """
+    game = getattr(lobby, "game", None)
+
+    if action == "advance":
+        if game is not None and getattr(game, "level", None) is not None:
+            return game.level + 1
+        return (getattr(lobby, "current_level", None) or 1) + 1
+
+    if action == "restart":
+        failure_mode = "forgiving"
+        game_config = getattr(lobby, "game_config", None)
+        if (
+            isinstance(game_config, dict)
+            and game_config.get("failure_mode") is not None
+        ):
+            failure_mode = game_config["failure_mode"]
+        elif game is not None:
+            config = getattr(game, "config", None)
+            if isinstance(config, dict) and config.get("failure_mode") is not None:
+                failure_mode = config["failure_mode"]
+        if failure_mode == "hardcore":
+            return 1
+        if game is not None and getattr(game, "level", None) is not None:
+            return game.level
+        return getattr(lobby, "current_level", None) or 1
+
+    if game is not None and getattr(game, "level", None) is not None:
+        return game.level
+    return getattr(lobby, "current_level", None) or 1
+
+
 def _strip_string(value: object) -> object:
     """Strip surrounding whitespace before field constraints are checked."""
     return value.strip() if isinstance(value, str) else value
@@ -616,11 +655,16 @@ async def game_action(
     
     # For level transitions (advance/restart), run countdown first
     if request.action in ["advance", "restart"]:
+        level = _countdown_level(lobby, request.action)
         for count in [3, 2, 1]:
             await lobby_manager_ws.broadcast_to_lobby(
                 json.dumps({
                     "type": "countdown",
-                    "data": {"count": count, "message": f"Level starting in {count}..."}
+                    "data": {
+                        "count": count,
+                        "level": level,
+                        "message": f"Level starting in {count}...",
+                    }
                 }),
                 code
             )
