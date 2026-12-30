@@ -81,8 +81,6 @@ export function GameBoard({
   // Memoized so effects depending on myCards do not re-run on every render
   // just because a fresh fallback array was allocated.
   const myCards = useMemo(() => my_hand?.cards ?? [], [my_hand])
-  const minHandCard = myCards.length > 0 ? Math.min(...myCards) : null
-  const maxHandCard = myCards.length > 0 ? Math.max(...myCards) : null
   const timerTotal = gameState.config?.timer_seconds ?? null
   const isChaos = gameState.config?.chaos === true
   const ruleDescription = buildRuleDescription({
@@ -552,14 +550,6 @@ export function GameBoard({
               const totalCards = myCards.length
               const rotation = (index - (totalCards - 1) / 2) * 6
               const horizontalOffset = (index - (totalCards - 1) / 2) * 15
-              // Rank within my own hand only — never compare against other
-              // players' cards, which are not exposed to this client.
-              const rankHint =
-                card === minHandCard
-                  ? 'Lowest in your hand'
-                  : card === maxHandCard
-                    ? 'Highest in your hand'
-                    : 'Middle card'
 
               return (
                 <motion.button
@@ -617,11 +607,6 @@ export function GameBoard({
                         Play
                       </span>
                     </motion.div>
-                  )}
-                  {isLifted && (
-                    <span className="absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border border-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground shadow-sm">
-                      {rankHint}
-                    </span>
                   )}
                 </motion.button>
               )
