@@ -1,15 +1,13 @@
 import { Outlet } from 'react-router-dom'
 import { Navbar } from './Navbar'
-import { FakeReactErrorOverlay } from '@/components/FakeReactError'
 
 export function MainLayout() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <Outlet />
       </main>
-      <FakeReactErrorOverlay />
     </div>
   )
 }

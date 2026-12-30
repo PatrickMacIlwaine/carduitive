@@ -10,6 +10,7 @@ interface UseClassicGameReturn {
   playCard: (card: number) => Promise<boolean>
   advanceLevel: () => Promise<boolean>
   restartLevel: () => Promise<boolean>
+  returnToLobby: () => Promise<boolean>
 }
 
 export function useClassicGame(
@@ -36,5 +37,10 @@ export function useClassicGame(
     [sendGameAction]
   )
 
-  return { startGame, playCard, advanceLevel, restartLevel }
+  const returnToLobby = useCallback(
+    () => sendGameAction('return_to_lobby'),
+    [sendGameAction]
+  )
+
+  return { startGame, playCard, advanceLevel, restartLevel, returnToLobby }
 }

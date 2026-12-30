@@ -75,7 +75,7 @@ export function FakeReactErrorOverlay() {
     if (!settings.fakeErrors) return
     if (Date.now() - lastShownMs() < COOLDOWN_MS) return
 
-    // Fires on every route, including /lobby/ while playing — dismissible
+    // Only mounted inside GameBoard (while a game is playing) — dismissible
     // with the X or Esc, so it should not interrupt a hand for long.
     const delay = 8_000 + Math.random() * 12_000 // 8–20s
     timerRef.current = window.setTimeout(() => {

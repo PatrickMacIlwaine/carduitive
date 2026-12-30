@@ -652,7 +652,27 @@ async def game_action(
     player = lobby.get_player_by_session(lobby_session)
     if not player:
         raise HTTPException(status_code=403, detail="Player not found in lobby")
-    
+
+    # Lobby-level action: no countdown and no game state afterwards —
+    # returning clears the game, so clients flip back to the waiting
+    # room via a lobby_update broadcast.
+    if request.action == "return_to_lobby":
+        result = lobby_manager.handle_game_action(code, player.id, request.action, request.data)
+        if not result:
+            raise HTTPException(status_code=400, detail="Invalid action")
+        if "error" in result:
+            raise HTTPException(status_code=400, detail=result["error"])
+        asyncio.create_task(
+            lobby_manager_ws.broadcast_to_lobby(
+                json.dumps({
+                    "type": "lobby_update",
+                    "data": lobby.to_dict(include_players=True)
+                }),
+                code
+            )
+        )
+        return lobby.to_dict(include_players=True)
+
     # For level transitions (advance/restart), run countdown first
     if request.action in ["advance", "restart"]:
         level = _countdown_level(lobby, request.action)

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair, Link, Crown, Worm } from 'lucide-react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair, Link, Crown, Worm, Bug } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import type { GameConfig } from '@/types/lobby'
+import { useSettings } from '@/contexts/SettingsContext'
 
 interface GameSettingsModalProps {
   isOpen: boolean
@@ -147,6 +148,7 @@ export function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig,
 export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isHost }: GameSettingsModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const { settings, updateSettings } = useSettings()
 
   useEffect(() => {
     if (!isOpen) return
@@ -299,6 +301,37 @@ export function GameSettingsModal({ isOpen, onClose, config, onConfigChange, isH
                 <span className="text-xs text-muted-foreground text-center">Back to Level 1 on any failure</span>
               </button>
             </div>
+          </div>
+
+          {/* Easter eggs (local setting, not part of the game config) */}
+          <div>
+            <label className="text-sm font-medium mb-2 block">Easter Eggs</label>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.fakeErrors}
+              aria-label="Fake runtime errors"
+              onClick={() => updateSettings({ fakeErrors: !settings.fakeErrors })}
+              className={`flex w-full items-center justify-between gap-3 p-3 rounded-lg border-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                settings.fakeErrors
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-muted hover:border-muted-foreground/30'
+              }`}
+            >
+              <span className="flex items-center gap-2 text-left">
+                <Bug className="w-5 h-5 shrink-0" />
+                <span>
+                  <span className="block font-medium text-sm">Fake runtime errors</span>
+                  <span className="block text-xs text-muted-foreground">In-game-only easter egg — a fake error popup may appear while a game is playing</span>
+                </span>
+              </span>
+              <span
+                aria-hidden="true"
+                className={`relative h-6 w-11 shrink-0 rounded-full p-0 transition-colors ${settings.fakeErrors ? 'bg-primary' : 'bg-muted'}`}
+              >
+                <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${settings.fakeErrors ? 'left-[22px]' : 'left-0.5'}`} />
+              </span>
+            </button>
           </div>
 
           {/* Card Order */}

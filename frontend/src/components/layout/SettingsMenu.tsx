@@ -72,7 +72,7 @@ export function SettingsMenu() {
             <CardContent className="divide-y">
               <Toggle
                 label="Fake React errors"
-                description="Random fake React error popups"
+                description="In-game-only easter egg: random fake React error popups appear while a game is playing"
                 value={settings.fakeErrors}
                 onChange={set('fakeErrors')}
               />

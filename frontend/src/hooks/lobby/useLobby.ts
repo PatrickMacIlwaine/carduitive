@@ -170,9 +170,18 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
             
           case 'lobby_update':
             if (message.data && 'players' in message.data) {
-              // Merge lobby update while preserving 'you' (current player identity) and my_hand
+              // Merge lobby update while preserving 'you' (current player identity) and my_hand.
+              // A broadcast with no game_state (e.g. return_to_lobby) clears
+              // the local game_state so the waiting-room UI renders.
               setLobby(prev => {
                 const updatedLobby = message.data as Lobby
+                if (!updatedLobby.game_state) {
+                  return {
+                    ...updatedLobby,
+                    you: prev?.you,  // Preserve current player's identity
+                    game_state: undefined
+                  }
+                }
                 return {
                   ...updatedLobby,
                   you: prev?.you,  // Preserve current player's identity
@@ -601,6 +610,22 @@ export function useLobby(lobbyCode: string): UseLobbyReturn {
       }
 
       const responseData = await res.json()
+
+      if (action === 'return_to_lobby') {
+        // The response is a lobby dict (no game_state); merge it and
+        // drop the finished game's state so isPlaying becomes false.
+        setTimerRemaining(null)
+        setLobby(prev => {
+          if (!prev) return prev
+          return {
+            ...prev,
+            ...responseData,
+            you: prev.you,
+            game_state: undefined
+          }
+        })
+        return true
+      }
 
       setLobby(prev => {
         if (!prev) return prev
