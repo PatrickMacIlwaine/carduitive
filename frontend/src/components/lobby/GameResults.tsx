@@ -53,6 +53,7 @@ interface GameResultsProps {
   currentPlayerId: string
   onAdvance: () => void
   onRestart: () => void
+  onReturnToLobby: () => void
 }
 
 function TimelineCard({ value, playerName, playerId, isYou, variant = 'default', delay = 0 }: {
@@ -119,10 +120,12 @@ export function GameResults({
   players,
   currentPlayerId,
   onAdvance,
-  onRestart
+  onRestart,
+  onReturnToLobby
 }: GameResultsProps) {
   const { status, level, player_hands, my_hand, progression } = gameState
   const isWin = status === 'success'
+  const isHost = players.some((player) => player.id === currentPlayerId && player.is_host)
   const availableActions = progression?.available_actions ?? []
   const canAdvance = availableActions.includes('advance')
   const canRestart = availableActions.includes('restart')
@@ -325,7 +328,7 @@ export function GameResults({
           )}
 
           {/* Actions */}
-          <div className="flex justify-center gap-4 pt-4 border-t">
+          <div className="flex flex-wrap justify-center gap-4 pt-4 border-t">
             {canAdvance && (
               <motion.button
                 whileHover={{ scale: 1.05 }}
@@ -349,6 +352,20 @@ export function GameResults({
                     ? `Try Level ${level} Again`
                     : `Back to Level ${restartLevel}`}
               </motion.button>
+            )}
+            {isHost ? (
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={onReturnToLobby}
+                className="inline-flex min-h-12 items-center justify-center px-8 py-3 bg-slate-600 hover:bg-slate-700 text-white rounded-lg text-base font-semibold shadow-lg"
+              >
+                Back to Lobby
+              </motion.button>
+            ) : (
+              <p className="w-full text-center text-xs text-muted-foreground">
+                Host can return everyone to the lobby to change the game mode.
+              </p>
             )}
           </div>
         </CardContent>

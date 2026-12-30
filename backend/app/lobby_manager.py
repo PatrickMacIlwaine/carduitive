@@ -317,7 +317,29 @@ class LobbyManager:
         Handle a game action from a player.
         """
         lobby = self._lobbies.get(code)
-        if not lobby or not lobby.game:
+        if not lobby:
+            return None
+
+        # Lobby-level action: the game engine does not know this one.
+        # Host-only, and only after a round has finished (success/failed).
+        if action == "return_to_lobby":
+            if not lobby.game:
+                return {"error": "No game in progress"}
+            player = next((p for p in lobby.players if p.id == player_id), None)
+            if not player or not player.is_host:
+                return {"error": "Only the host can return everyone to the lobby"}
+            status = getattr(lobby.game, "status", None)
+            if getattr(status, "value", status) not in ("success", "failed"):
+                return {"error": "The round is still in progress"}
+            lobby.game = None
+            lobby.status = "waiting"
+            lobby.current_level = 1
+            lobby.countdown = None
+            lobby.add_message("System", "system", "Returned to the lobby", "system")
+            lobby.updated_at = datetime.now()
+            return {"ok": True}
+
+        if not lobby.game:
             return None
         
         result = lobby.game.handle_action(player_id, action, data)

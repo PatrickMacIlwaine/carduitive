@@ -264,7 +264,7 @@ export function LobbyPage() {
   } = useLobby(code)
 
   // Classic game actions — add new game mode hooks here and dispatch by lobby.game_type
-  const { startGame, playCard, advanceLevel, restartLevel } = useClassicGame(sendGameAction, startLobbyGame)
+  const { startGame, playCard, advanceLevel, restartLevel, returnToLobby } = useClassicGame(sendGameAction, startLobbyGame)
 
   const isNewLobby = !loading && !lobby && !error
 
@@ -341,7 +341,7 @@ export function LobbyPage() {
       {isPlaying ? (
         /* Game Mode - With Overlay Chat */
         <div className="relative flex min-h-0 flex-col">
-          <div className="min-h-[32rem] min-w-0 md:min-h-0">
+          <div className="min-h-[28rem] min-w-0 md:min-h-0">
           <GameBoard
             gameState={lobby.game_state}
             currentPlayerId={lobby.you?.id || ''}
@@ -354,6 +354,7 @@ export function LobbyPage() {
             onPlayCard={playCard}
             onAdvance={advanceLevel}
             onRestart={restartLevel}
+            onReturnToLobby={returnToLobby}
             timerRemaining={timerRemaining}
           />
           </div>

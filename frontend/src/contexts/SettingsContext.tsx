@@ -12,7 +12,7 @@ export interface CarduitiveSettings {
 }
 
 export const DEFAULT_SETTINGS: CarduitiveSettings = {
-  fakeErrors: true,
+  fakeErrors: false,
   sounds: true,
   effects: true,
   volume: 0.8,

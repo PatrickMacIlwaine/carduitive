@@ -311,3 +311,49 @@ def test_advance_after_success_reaches_level_two(client):
     refetched = _get_game_state(client, code, host_session)
     assert refetched["level"] == 2
     assert refetched["status"] == "playing"
+
+
+def _return_to_lobby(client, code: str, session_id: str):
+    return client.post(
+        f"/api/lobbies/{code}/action",
+        json={"action": "return_to_lobby", "data": {}},
+        cookies={f"lobby_{code}": session_id},
+    )
+
+
+def test_return_to_lobby_only_host_after_finished_round(client):
+    code, host_session, guest_session = _setup_two_players(client, "RTR")
+    response = _start_game(
+        client,
+        code,
+        host_session,
+        {"direction": "ascending", "mistakes_allowed": 0},
+    )
+    assert response.status_code == 200, response.text
+
+    # Mid-round: neither the host nor a guest may return yet.
+    for session_id in (host_session, guest_session):
+        response = _return_to_lobby(client, code, session_id)
+        assert response.status_code == 400, response.text
+
+    final = _complete_level(client, code, [host_session, guest_session])
+    assert final["status"] == "success"
+
+    # A finished round still requires the host.
+    response = _return_to_lobby(client, code, guest_session)
+    assert response.status_code == 400, response.text
+
+    response = _return_to_lobby(client, code, host_session)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "waiting"
+    assert body["current_level"] == 1
+    assert "game_state" not in body
+
+    # The lobby is back in the waiting room and the game is gone.
+    response = client.get(
+        f"/api/lobbies/{code}", cookies={f"lobby_{code}": host_session}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "waiting"
+    assert response.json().get("game_state") is None
