@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair, Link, Crown, Worm, Bug } from 'lucide-react'
+import { X, Settings, Heart, Skull, ArrowUpAZ, ArrowDownZA, Shuffle, Zap, Timer, LifeBuoy, RefreshCcw, Scale, Bomb, Hash, CircleDot, Sigma, Sparkles, Dices, Compass, ArrowDownUp, Crosshair, Link, Crown, Worm, Medal, ArrowLeftRight, Ghost, Bug } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -123,6 +123,24 @@ export const PRESETS: { label: string; description: string; icon: typeof Heart; 
     icon: Worm,
     config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: null, golden_card: false, snake: true },
   },
+  {
+    label: 'Runner-Up',
+    description: 'Play the second-lowest card left',
+    icon: Medal,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: null, golden_card: false, snake: false, runner_up: true, parity_flip: false, ghost_median: false },
+  },
+  {
+    label: 'Parity Flip',
+    description: 'Even last → highest, odd last → lowest',
+    icon: ArrowLeftRight,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: null, golden_card: false, snake: false, runner_up: false, parity_flip: true, ghost_median: false },
+  },
+  {
+    label: 'Ghost Median',
+    description: 'Closest card to the median of played cards',
+    icon: Ghost,
+    config: { cards_sorted: true, timer_seconds: null, direction: 'ascending', mistakes_allowed: 0, flip_every: null, parity_mode: false, traps_per_level: 0, filter_mode: 'all', chaos: false, random_direction: false, zigzag: false, median_mode: false, chain_gap: null, golden_card: false, snake: false, runner_up: false, parity_flip: false, ghost_median: true },
+  },
 ]
 
 export function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig, 'failure_mode'>): boolean {
@@ -141,7 +159,10 @@ export function configMatchesPreset(config: GameConfig, preset: Omit<GameConfig,
     (config.median_mode ?? false) === (preset.median_mode ?? false) &&
     (config.chain_gap ?? null) === (preset.chain_gap ?? null) &&
     (config.golden_card ?? false) === (preset.golden_card ?? false) &&
-    (config.snake ?? false) === (preset.snake ?? false)
+    (config.snake ?? false) === (preset.snake ?? false) &&
+    (config.runner_up ?? false) === (preset.runner_up ?? false) &&
+    (config.parity_flip ?? false) === (preset.parity_flip ?? false) &&
+    (config.ghost_median ?? false) === (preset.ghost_median ?? false)
   )
 }
 

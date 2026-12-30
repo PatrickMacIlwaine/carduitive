@@ -159,6 +159,38 @@ def validate_config(config: dict) -> None:
             "Invalid snake/chain_gap: snake and chain_gap cannot both be enabled"
         )
 
+    for flag in ("runner_up", "parity_flip", "ghost_median"):
+        if flag in config:
+            _require_bool(config, flag)
+
+    enabled_new_modes = [
+        flag for flag in ("runner_up", "parity_flip", "ghost_median")
+        if config.get(flag) is True
+    ]
+    if len(enabled_new_modes) > 1:
+        raise ValueError(
+            "Invalid runner_up/parity_flip/ghost_median: "
+            "runner_up, parity_flip and ghost_median cannot be combined"
+        )
+    if enabled_new_modes:
+        enabled_mode = enabled_new_modes[0]
+        for forbidden in ("median_mode", "zigzag", "snake", "chaos", "parity_mode"):
+            if config.get(forbidden) is True:
+                raise ValueError(
+                    f"Invalid {enabled_mode}/{forbidden}: "
+                    f"{enabled_mode} cannot be combined with {forbidden}"
+                )
+        if config.get("chain_gap") is not None:
+            raise ValueError(
+                f"Invalid {enabled_mode}/chain_gap: "
+                f"{enabled_mode} cannot be combined with chain_gap"
+            )
+        if config.get("filter_mode", "all") != "all":
+            raise ValueError(
+                f"Invalid {enabled_mode}/filter_mode: "
+                f"{enabled_mode} cannot be combined with filter_mode"
+            )
+
     if "golden_card" in config:
         _require_bool(config, "golden_card")
 

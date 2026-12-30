@@ -50,6 +50,9 @@ class ClassicCarduitive(Game):
         "chain_gap": None,  # None = off, int >= 1 = chain to nearest card within this distance
         "snake": False,  # after first play, smallest remaining card greater than last played (wrap to smallest)
         "golden_card": False,  # playing the deck_size card grants +1 mistake
+        "runner_up": False,  # required card is the second-lowest remaining card
+        "parity_flip": False,  # first play lowest; then even last -> highest, odd last -> lowest
+        "ghost_median": False,  # first play lowest; then closest remaining to lower median of played cards
     }
     
     def __init__(self, lobby_code: str, players: List[Any]):
@@ -171,19 +174,48 @@ class ClassicCarduitive(Game):
         greater = [c for c in cards if c > last_played]
         return min(greater) if greater else min(cards)
 
+    def _runner_up_card(self, cards: List[int]) -> Optional[int]:
+        """Second-lowest remaining card (the lowest itself if only one remains)."""
+        if not self.config.get("runner_up") or not cards:
+            return None
+        ordered = sorted(cards)
+        return ordered[1] if len(ordered) > 1 else ordered[0]
+
+    def _parity_flip_card(self, cards: List[int]) -> Optional[int]:
+        """First play: lowest remaining. After that, even last -> highest,
+        odd last -> lowest."""
+        if not self.config.get("parity_flip") or not cards:
+            return None
+        if not self.played_cards:
+            return min(cards)
+        return max(cards) if self.played_cards[-1] % 2 == 0 else min(cards)
+
+    def _ghost_median_card(self, cards: List[int]) -> Optional[int]:
+        """First play: lowest remaining. After that, the remaining card
+        closest to the lower median of the cards already played.
+        Ties break to the lower card."""
+        if not self.config.get("ghost_median") or not cards:
+            return None
+        if not self.played_cards:
+            return min(cards)
+        median_played = sorted(self.played_cards)[(len(self.played_cards) - 1) // 2]
+        return min(cards, key=lambda c: (abs(c - median_played), c))
+
     def _required_card(self, cards: List[int]) -> Optional[int]:
         """The card that must be played next.
 
-        Precedence: chaos > snake > chain > median_mode > zigzag >
-        parity_mode > filter_mode > plain extreme. Snake and chain
-        only apply after the first successful play; otherwise fall
-        through to the normal rule below. Chain additionally only
-        applies when a remaining card is within ``chain_gap`` of the
-        last played card. parity_mode takes precedence over
-        filter_mode when both are set; filter_mode is only consulted
-        when parity_mode is off. For both parity_mode and filter_mode,
-        if no remaining card matches, fall back to the extreme among
-        all remaining cards.
+        Precedence: chaos > snake > chain > runner_up > parity_flip >
+        ghost_median > median_mode > zigzag > parity_mode >
+        filter_mode > plain extreme. Snake and chain only apply after
+        the first successful play; otherwise fall through to the normal
+        rule below. Chain additionally only applies when a remaining
+        card is within ``chain_gap`` of the last played card.
+        parity_flip and ghost_median apply the plain lowest rule for
+        the first play and only diverge afterwards. parity_mode takes
+        precedence over filter_mode when both are set; filter_mode is
+        only consulted when parity_mode is off. For both parity_mode
+        and filter_mode, if no remaining card matches, fall back to
+        the extreme among all remaining cards.
         """
         if not cards:
             return None
@@ -199,6 +231,15 @@ class ClassicCarduitive(Game):
         chain_card = self._chain_card(cards)
         if chain_card is not None:
             return chain_card
+        runner_up_card = self._runner_up_card(cards)
+        if runner_up_card is not None:
+            return runner_up_card
+        parity_flip_card = self._parity_flip_card(cards)
+        if parity_flip_card is not None:
+            return parity_flip_card
+        ghost_median_card = self._ghost_median_card(cards)
+        if ghost_median_card is not None:
+            return ghost_median_card
         if self.config.get("median_mode"):
             return sorted(cards)[(len(cards) - 1) // 2]
         if self.config.get("zigzag"):
@@ -292,6 +333,37 @@ class ClassicCarduitive(Game):
             raise ValueError("chain_gap must be None or a positive integer")
         if self.config.get("snake") and chain_gap is not None:
             raise ValueError("snake and chain_gap cannot both be enabled")
+        for flag in ("runner_up", "parity_flip", "ghost_median"):
+            if not isinstance(self.config.get(flag), bool):
+                raise ValueError(f"{flag} must be a boolean")
+        enabled_new_modes = [
+            flag
+            for flag in ("runner_up", "parity_flip", "ghost_median")
+            if self.config.get(flag)
+        ]
+        if len(enabled_new_modes) > 1:
+            raise ValueError(
+                "runner_up, parity_flip and ghost_median cannot be combined"
+            )
+        if enabled_new_modes:
+            enabled_mode = enabled_new_modes[0]
+            for forbidden, forbidden_value in (
+                ("median_mode", self.config.get("median_mode")),
+                ("zigzag", self.config.get("zigzag")),
+                ("snake", self.config.get("snake")),
+                ("chaos", self.config.get("chaos")),
+                ("parity_mode", self.config.get("parity_mode")),
+            ):
+                if forbidden_value:
+                    raise ValueError(
+                        f"{enabled_mode} cannot be combined with {forbidden}"
+                    )
+            if chain_gap is not None:
+                raise ValueError(f"{enabled_mode} cannot be combined with chain_gap")
+            if self.config.get("filter_mode", "all") != "all":
+                raise ValueError(
+                    f"{enabled_mode} cannot be combined with filter_mode"
+                )
         if not isinstance(self.config.get("golden_card"), bool):
             raise ValueError("golden_card must be a boolean")
         self.mistakes_remaining = self.config["mistakes_allowed"]
