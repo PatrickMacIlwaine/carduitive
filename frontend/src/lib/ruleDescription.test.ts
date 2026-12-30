@@ -160,6 +160,60 @@ describe('buildRuleDescription', () => {
     )
   })
 
+  it('describes runner_up mode', () => {
+    assert.equal(
+      buildRuleDescription({ config: { runner_up: true } }),
+      'Play the second-lowest card left',
+    )
+  })
+
+  it('gives runner_up precedence over parity_flip, ghost_median, median and filter, like the backend', () => {
+    assert.equal(
+      buildRuleDescription({
+        config: {
+          runner_up: true,
+          parity_flip: true,
+          ghost_median: true,
+          median_mode: true,
+          zigzag: true,
+          parity_mode: true,
+          filter_mode: 'odd',
+        },
+      }),
+      'Play the second-lowest card left',
+    )
+  })
+
+  it('describes parity_flip mode', () => {
+    assert.equal(
+      buildRuleDescription({ config: { parity_flip: true } }),
+      'Parity Flip: even last → highest, odd last → lowest',
+    )
+  })
+
+  it('gives parity_flip precedence over ghost_median and median, like the backend', () => {
+    assert.equal(
+      buildRuleDescription({
+        config: { parity_flip: true, ghost_median: true, median_mode: true },
+      }),
+      'Parity Flip: even last → highest, odd last → lowest',
+    )
+  })
+
+  it('describes ghost_median mode', () => {
+    assert.equal(
+      buildRuleDescription({ config: { ghost_median: true } }),
+      'Ghost Median: closest card to the median of played cards',
+    )
+  })
+
+  it('gives ghost_median precedence over median, like the backend', () => {
+    assert.equal(
+      buildRuleDescription({ config: { ghost_median: true, median_mode: true } }),
+      'Ghost Median: closest card to the median of played cards',
+    )
+  })
+
   it('describes snake mode after the first play', () => {
     assert.equal(
       buildRuleDescription({ config: { snake: true }, playedCardsCount: 1 }),

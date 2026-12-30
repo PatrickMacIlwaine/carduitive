@@ -36,6 +36,9 @@ export interface GameConfig {
   chain_gap?: number | null
   golden_card?: boolean
   snake?: boolean
+  runner_up?: boolean
+  parity_flip?: boolean
+  ghost_median?: boolean
 }
 
 export interface Lobby {

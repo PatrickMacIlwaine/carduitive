@@ -88,11 +88,17 @@ function getPresetName(config: GameConfig): string {
   const chainGap = config.chain_gap ?? null
   const goldenCard = config.golden_card ?? false
   const snake = config.snake ?? false
+  const runnerUp = config.runner_up ?? false
+  const parityFlip = config.parity_flip ?? false
+  const ghostMedian = config.ghost_median ?? false
 
   if (chaos) return 'Chaos'
   if (snake) return 'Snake'
   if (randomDirection) return 'Wild Direction'
   if (chainGap != null) return 'Chain Reaction'
+  if (runnerUp) return 'Runner-Up'
+  if (parityFlip) return 'Parity Flip'
+  if (ghostMedian) return 'Ghost Median'
   if (zigzag) return 'Zigzag'
   if (medianMode) return 'Median Mindfuck'
   if (filterMode === 'odd') return 'Odd Hunt'
